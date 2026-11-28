@@ -1,5 +1,4 @@
 /* Include headers for CLI options, signals, timing, memory, and logger modules. */
-#include <errno.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +10,8 @@
 #include "detector.h"
 #include "logwriter.h"
 #include "snapshot.h"
+#include "sysstats.h"
+#include "workload.h"
 
 /* Flag set by SIGINT or SIGTERM so the main loop can shut down cleanly. */
 static volatile sig_atomic_t stop_requested = 0;
@@ -21,15 +22,17 @@ static void handle_signal(int sig) {
     stop_requested = 1;
 }
 
-/* Print command-line options and defaults for the user. */
+/* Print command-line options and their defaults for the user. */
 static void print_usage(const char *prog) {
-    printf("Usage: %s [-i seconds] [-c cpu_limit] [-m mem_mb] [-b burst] [-w name] [-h]\n", prog);
-    printf("  -i seconds    Polling interval in seconds (default: 2)\n");
-    printf("  -c cpu_limit  CPU%% alert threshold (default: 80)\n");
-    printf("  -m mem_mb     Memory RSS alert threshold in MB (default: 500)\n");
-    printf("  -b burst      New processes per cycle burst limit (default: 30)\n");
-    printf("  -w name       Watch process name (repeatable, up to 8)\n");
-    printf("  -h            Show this help message\n");
+    printf("Usage: %s [-i seconds] [-c cpu_limit] [-m mem_mb] [-b burst] [-f fault_rate] [-w name] [-s] [-h]\n", prog);
+    printf("  -i seconds     Polling interval in seconds (default: 1)\n");
+    printf("  -c cpu_limit   CPU%% alert threshold (default: 80)\n");
+    printf("  -m mem_mb      Memory RSS alert threshold in MB (default: 500)\n");
+    printf("  -b burst       New processes per cycle burst limit (default: 30)\n");
+    printf("  -f fault_rate  Major page faults/sec thrashing limit (default: 200)\n");
+    printf("  -w name        Mark process name as watched in events.csv (repeatable, up to 8)\n");
+    printf("  -s             Verbose mode: log every state change, not only Z/T\n");
+    printf("  -h             Show this help message\n");
 }
 
 /* Format current local wall-clock time as HH:MM:SS for terminal status lines. */
@@ -40,18 +43,30 @@ static void format_hms(time_t t, char *buf, size_t size) {
     }
 }
 
+/* Append one SystemStats sample to the 600-entry chronological ring buffer. */
+static void push_system_sample(SystemStats *ring, int *count, const SystemStats *sample) {
+    if (*count < MAX_SYS_SAMPLES) {
+        ring[(*count)++] = *sample;
+    } else {
+        memmove(ring, ring + 1, sizeof(SystemStats) * (size_t)(MAX_SYS_SAMPLES - 1));
+        ring[MAX_SYS_SAMPLES - 1] = *sample;
+    }
+}
+
 int main(int argc, char *argv[]) {
-    /* Initialize default polling interval and alert configuration values. */
-    int interval = 2;
+    /* Initialize default polling interval, verbosity, and alert configuration. */
+    int interval = 1;
+    int verbose_states = 0;
     AlertConfig cfg;
     memset(&cfg, 0, sizeof(cfg));
     cfg.cpu_limit = 80.0;
     cfg.mem_limit_mb = 500;
     cfg.burst_limit = 30;
+    cfg.fault_limit = 200.0;
 
     /* Parse command-line flags with getopt. */
     int opt;
-    while ((opt = getopt(argc, argv, "i:c:m:b:w:h")) != -1) {
+    while ((opt = getopt(argc, argv, "i:c:m:b:f:w:sh")) != -1) {
         switch (opt) {
             case 'i':
                 interval = atoi(optarg);
@@ -83,6 +98,13 @@ int main(int argc, char *argv[]) {
                     return 1;
                 }
                 break;
+            case 'f':
+                cfg.fault_limit = atof(optarg);
+                if (cfg.fault_limit <= 0.0) {
+                    fprintf(stderr, "Error: -f fault_rate must be positive\n");
+                    return 1;
+                }
+                break;
             case 'w':
                 if (cfg.watch_count >= 8) {
                     fprintf(stderr, "Error: at most 8 -w watched names are allowed\n");
@@ -90,6 +112,9 @@ int main(int argc, char *argv[]) {
                 }
                 snprintf(cfg.watch[cfg.watch_count], sizeof(cfg.watch[0]), "%s", optarg);
                 cfg.watch_count++;
+                break;
+            case 's':
+                verbose_states = 1;
                 break;
             case 'h':
                 print_usage(argv[0]);
@@ -108,24 +133,40 @@ int main(int argc, char *argv[]) {
     sigaction(SIGINT, &sa, NULL);
     sigaction(SIGTERM, &sa, NULL);
 
-    /* Allocate snapshot, CPU, and event buffers on the heap to avoid stack overflow. */
+    /* Allocate snapshot, event, CPU, fault, workload, and system ring buffers on the heap. */
     Process *old_list = malloc(sizeof(Process) * MAX_PROCS);
     Process *new_list = malloc(sizeof(Process) * MAX_PROCS);
     Event *events = malloc(sizeof(Event) * MAX_EVENTS);
     double *cpu_out = malloc(sizeof(double) * MAX_PROCS);
-    if (old_list == NULL || new_list == NULL || events == NULL || cpu_out == NULL) {
-        fprintf(stderr, "Error: failed to allocate memory for process buffers\n");
+    double *fault_out = malloc(sizeof(double) * MAX_PROCS);
+    WorkloadInfo *workloads = malloc(sizeof(WorkloadInfo) * MAX_PROCS);
+    SystemStats *sys_ring = malloc(sizeof(SystemStats) * MAX_SYS_SAMPLES);
+
+    if (old_list == NULL || new_list == NULL || events == NULL ||
+        cpu_out == NULL || fault_out == NULL || workloads == NULL || sys_ring == NULL) {
+        fprintf(stderr, "Error: failed to allocate memory for monitoring buffers\n");
         free(old_list);
         free(new_list);
         free(events);
         free(cpu_out);
+        free(fault_out);
+        free(workloads);
+        free(sys_ring);
         return 1;
     }
 
-    /* Capture the initial baseline snapshot and write initial live.csv. */
+    /* Capture the initial baseline snapshot and write initial live.csv and system.csv. */
     int old_n = take_snapshot(old_list, MAX_PROCS);
     memset(cpu_out, 0, sizeof(double) * (size_t)MAX_PROCS);
-    write_live(old_list, cpu_out, old_n);
+    memset(fault_out, 0, sizeof(double) * (size_t)MAX_PROCS);
+    compute_workloads(NULL, 0, old_list, old_n, cpu_out, 0.0, workloads);
+    write_live(old_list, cpu_out, workloads, old_n);
+
+    SystemStats sys_now;
+    int sys_count = 0;
+    collect_system_stats(old_list, old_n, 0.0, &sys_now);
+    push_system_sample(sys_ring, &sys_count, &sys_now);
+    write_system(sys_ring, sys_count);
 
     struct timespec prev_ts;
     clock_gettime(CLOCK_MONOTONIC, &prev_ts);
@@ -151,9 +192,11 @@ int main(int argc, char *argv[]) {
         }
         prev_ts = curr_ts;
 
-        /* Compute CPU %, detect events, write CSV logs, and evaluate alert rules. */
+        /* Compute per-process CPU%, fault rate, workload labels, and lifecycle events. */
         compute_cpu_percent(old_list, old_n, new_list, new_n, elapsed_sec, cpu_out);
-        int ev_n = detect_events(old_list, old_n, new_list, new_n, events, MAX_EVENTS);
+        compute_fault_rate(old_list, old_n, new_list, new_n, elapsed_sec, fault_out);
+        compute_workloads(old_list, old_n, new_list, new_n, cpu_out, elapsed_sec, workloads);
+        int ev_n = detect_events(old_list, old_n, new_list, new_n, events, MAX_EVENTS, verbose_states);
 
         time_t now = time(NULL);
         int started = 0;
@@ -161,7 +204,8 @@ int main(int argc, char *argv[]) {
         int changed = 0;
 
         for (int i = 0; i < ev_n; i++) {
-            log_event(&events[i], now);
+            int watched = is_watched_process(events[i].proc.name, &cfg);
+            log_event(&events[i], now, watched);
             if (events[i].type == EV_STARTED) {
                 started++;
             } else if (events[i].type == EV_TERMINATED) {
@@ -172,10 +216,15 @@ int main(int argc, char *argv[]) {
         }
         total_events += (unsigned long)ev_n;
 
-        check_alerts(events, ev_n, new_list, cpu_out, new_n, &cfg);
-        write_live(new_list, cpu_out, new_n);
+        /* Collect system metrics, evaluate alerts, and rewrite live/system CSVs. */
+        collect_system_stats(new_list, new_n, elapsed_sec, &sys_now);
+        push_system_sample(sys_ring, &sys_count, &sys_now);
+        write_system(sys_ring, sys_count);
 
-        /* Swap buffers so the current snapshot becomes the previous one for the next cycle. */
+        check_alerts(events, ev_n, new_list, cpu_out, fault_out, new_n, &sys_now, &cfg);
+        write_live(new_list, cpu_out, workloads, new_n);
+
+        /* Swap snapshot pointers so the current snapshot becomes the previous one. */
         Process *tmp = old_list;
         old_list = new_list;
         new_list = tmp;
@@ -195,5 +244,8 @@ int main(int argc, char *argv[]) {
     free(new_list);
     free(events);
     free(cpu_out);
+    free(fault_out);
+    free(workloads);
+    free(sys_ring);
     return 0;
 }

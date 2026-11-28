@@ -19,8 +19,16 @@ static int find_process(const Process *list, int n, int pid, unsigned long long 
     return -1;
 }
 
+/* Check whether a state transition involves Zombie ('Z') or Stopped ('T'). */
+static int is_notable_state_change(char old_state, char new_state, int verbose) {
+    if (verbose) {
+        return 1;
+    }
+    return old_state == 'Z' || old_state == 'T' || new_state == 'Z' || new_state == 'T';
+}
+
 int detect_events(const Process *old_list, int old_n, const Process *new_list,
-                  int new_n, Event *events, int max_events) {
+                  int new_n, Event *events, int max_events, int verbose) {
     if (events == NULL || max_events <= 0) {
         return 0;
     }
@@ -30,7 +38,7 @@ int detect_events(const Process *old_list, int old_n, const Process *new_list,
 
     int count = 0;
 
-    /* Scan new processes to detect newly started ones and state transitions. */
+    /* Scan new processes to detect newly started ones and notable state changes. */
     for (int i = 0; i < new_n && count < max_events; i++) {
         int old_idx = find_process(old_list, old_n, new_list[i].pid, new_list[i].start_ticks);
         if (old_idx < 0) {
@@ -38,7 +46,8 @@ int detect_events(const Process *old_list, int old_n, const Process *new_list,
             events[count].proc = new_list[i];
             events[count].old_state = '-';
             count++;
-        } else if (old_list[old_idx].state != new_list[i].state) {
+        } else if (old_list[old_idx].state != new_list[i].state &&
+                   is_notable_state_change(old_list[old_idx].state, new_list[i].state, verbose)) {
             events[count].type = EV_STATE_CHANGED;
             events[count].proc = new_list[i];
             events[count].old_state = old_list[old_idx].state;
@@ -84,5 +93,30 @@ void compute_cpu_percent(const Process *old_list, int old_n,
 
         unsigned long long delta_ticks = new_list[i].cpu_ticks - old_list[old_idx].cpu_ticks;
         cpu_out[i] = ((double)delta_ticks / ((double)ticks_per_sec * elapsed_sec)) * 100.0;
+    }
+}
+
+void compute_fault_rate(const Process *old_list, int old_n,
+                        const Process *new_list, int new_n,
+                        double elapsed_sec, double *fault_out) {
+    if (new_list == NULL || fault_out == NULL || new_n <= 0) {
+        return;
+    }
+
+    /* Compute major page faults per second for each process from its majflt delta. */
+    for (int i = 0; i < new_n; i++) {
+        if (old_list == NULL || old_n <= 0 || elapsed_sec <= 0.0) {
+            fault_out[i] = 0.0;
+            continue;
+        }
+
+        int old_idx = find_process(old_list, old_n, new_list[i].pid, new_list[i].start_ticks);
+        if (old_idx < 0 || new_list[i].majflt < old_list[old_idx].majflt) {
+            fault_out[i] = 0.0;
+            continue;
+        }
+
+        unsigned long long delta_flt = new_list[i].majflt - old_list[old_idx].majflt;
+        fault_out[i] = (double)delta_flt / elapsed_sec;
     }
 }

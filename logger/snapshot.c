@@ -13,6 +13,20 @@
 
 #include "snapshot.h"
 
+const char *process_kind(const Process *p) {
+    if (p == NULL) {
+        return "SYSTEM";
+    }
+    /* Kernel threads have PID 2 (kthreadd) or PPID 2; normal users have UID >= 1000. */
+    if (p->pid == 2 || p->ppid == 2) {
+        return "KERNEL";
+    }
+    if (p->uid >= 1000U) {
+        return "USER";
+    }
+    return "SYSTEM";
+}
+
 /* Check whether a directory entry name contains only ASCII digits. */
 static int is_all_digits(const char *text) {
     if (text == NULL || text[0] == '\0') {
@@ -28,7 +42,7 @@ static int is_all_digits(const char *text) {
     return 1;
 }
 
-/* Read and parse /proc/<pid>/stat for identity, state, CPU, and scheduling fields. */
+/* Read and parse /proc/<pid>/stat for identity, state, faults, CPU, and scheduling fields. */
 static int read_stat_file(int pid, Process *out) {
     char path[64];
     int path_len = snprintf(path, sizeof(path), "/proc/%d/stat", pid);
@@ -71,9 +85,10 @@ static int read_stat_file(int pid, Process *out) {
     memcpy(out->name, open_paren + 1, name_len);
     out->name[name_len] = '\0';
 
-    /* Parse fields 3, 4, 14, 15, 18, 19, 20, and 22 after the last ')'. */
+    /* Parse fields 3, 4, 12 (majflt), 14, 15, 18, 19, 20, and 22 after the last ')'. */
     char state = '?';
     int ppid = 0;
+    unsigned long long majflt = 0;
     unsigned long long utime = 0;
     unsigned long long stime = 0;
     int priority = 0;
@@ -83,9 +98,10 @@ static int read_stat_file(int pid, Process *out) {
 
     int matched = sscanf(
         close_paren + 1,
-        " %c %d %*d %*d %*d %*d %*d %*d %*d %*d %*d %llu %llu %*d %*d %d %d %d %*d %llu",
+        " %c %d %*d %*d %*d %*d %*d %*d %*d %llu %*d %llu %llu %*d %*d %d %d %d %*d %llu",
         &state,
         &ppid,
+        &majflt,
         &utime,
         &stime,
         &priority,
@@ -93,12 +109,13 @@ static int read_stat_file(int pid, Process *out) {
         &threads,
         &start_ticks
     );
-    if (matched != 8) {
+    if (matched != 9) {
         return -1;
     }
 
     out->state = state;
     out->ppid = ppid;
+    out->majflt = majflt;
     out->cpu_ticks = utime + stime;
     out->priority = priority;
     out->nice = nice_val;
@@ -143,7 +160,36 @@ static int read_statm_file(int pid, Process *out) {
     return 0;
 }
 
-/* Look up the owning username from the /proc/<pid> directory UID. */
+/* Read /proc/<pid>/io for storage read/write bytes, defaulting to 0 when unreadable. */
+static void read_io_file(int pid, Process *out) {
+    out->io_read_bytes = 0;
+    out->io_write_bytes = 0;
+
+    char path[64];
+    int path_len = snprintf(path, sizeof(path), "/proc/%d/io", pid);
+    if (path_len < 0 || (size_t)path_len >= sizeof(path)) {
+        return;
+    }
+
+    FILE *fp = fopen(path, "r");
+    if (fp == NULL) {
+        return;
+    }
+
+    char line[256];
+    while (fgets(line, sizeof(line), fp) != NULL) {
+        unsigned long long val = 0;
+        if (sscanf(line, "read_bytes: %llu", &val) == 1) {
+            out->io_read_bytes = val;
+        } else if (sscanf(line, "write_bytes: %llu", &val) == 1) {
+            out->io_write_bytes = val;
+        }
+    }
+
+    fclose(fp);
+}
+
+/* Look up the owning UID and username from the /proc/<pid> directory metadata. */
 static int read_owner(int pid, Process *out) {
     char dir_path[64];
     int path_len = snprintf(dir_path, sizeof(dir_path), "/proc/%d", pid);
@@ -155,6 +201,7 @@ static int read_owner(int pid, Process *out) {
     if (stat(dir_path, &st) != 0) {
         return -1;
     }
+    out->uid = (unsigned int)st.st_uid;
 
     /* Resolve UID to username, falling back to numeric UID text if lookup fails. */
     struct passwd *pw = getpwuid(st.st_uid);
@@ -176,7 +223,7 @@ int read_process(int pid, Process *out) {
     Process temp;
     memset(&temp, 0, sizeof(temp));
 
-    /* Collect stat, statm, and owner info; fail cleanly if the process disappears mid-read. */
+    /* Collect stat, statm, owner, and optional I/O bytes; fail cleanly if process exits. */
     if (read_stat_file(pid, &temp) != 0) {
         return -1;
     }
@@ -186,6 +233,7 @@ int read_process(int pid, Process *out) {
     if (read_owner(pid, &temp) != 0) {
         return -1;
     }
+    read_io_file(pid, &temp);
 
     *out = temp;
     return 0;

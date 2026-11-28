@@ -17,13 +17,18 @@ typedef struct {
 /* Cap the maximum number of events reported in a single cycle. */
 #define MAX_EVENTS 8192
 
-/* Compare old_list and new_list to emit STARTED, TERMINATED, and STATE_CHANGED events. */
+/* Compare old_list and new_list to emit STARTED, TERMINATED, and filtered STATE_CHANGED events. */
 int detect_events(const Process *old_list, int old_n, const Process *new_list,
-                  int new_n, Event *events, int max_events);
+                  int new_n, Event *events, int max_events, int verbose);
 
 /* Calculate CPU percentage for each process in new_list over elapsed_sec. */
 void compute_cpu_percent(const Process *old_list, int old_n,
                          const Process *new_list, int new_n,
                          double elapsed_sec, double *cpu_out);
+
+/* Calculate major page faults per second for each process in new_list. */
+void compute_fault_rate(const Process *old_list, int old_n,
+                        const Process *new_list, int new_n,
+                        double elapsed_sec, double *fault_out);
 
 #endif

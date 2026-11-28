@@ -1,6 +1,5 @@
-/* Include headers needed for sysconf, file reading, and string matching. */
+/* Include headers needed for sysconf, file reading, and time calculation. */
 #include <stdio.h>
-#include <string.h>
 #include <unistd.h>
 
 #include "sysinfo.h"
@@ -14,37 +13,24 @@ long get_ticks_per_sec(void) {
     return ticks;
 }
 
-time_t get_boot_time(void) {
-    /* Cache the boot time after the first read because it stays constant until reboot. */
-    static time_t cached_btime = 0;
-    if (cached_btime > 0) {
-        return cached_btime;
-    }
-
-    /* Open /proc/stat and scan for the "btime" line holding the boot timestamp. */
-    FILE *fp = fopen("/proc/stat", "r");
+time_t ticks_to_epoch(unsigned long long t) {
+    /* Read system uptime in seconds from /proc/uptime to compute process start epoch. */
+    FILE *fp = fopen("/proc/uptime", "r");
     if (fp == NULL) {
         return 0;
     }
 
-    char line[512];
-    unsigned long long btime = 0;
-    while (fgets(line, sizeof(line), fp) != NULL) {
-        if (sscanf(line, "btime %llu", &btime) == 1) {
-            cached_btime = (time_t)btime;
-            break;
-        }
+    double uptime = 0.0;
+    int ok = fscanf(fp, "%lf", &uptime);
+    fclose(fp);
+    if (ok != 1) {
+        return 0;
     }
 
-    fclose(fp);
-    return cached_btime;
-}
-
-time_t ticks_to_epoch(unsigned long long t) {
-    /* Add the process start offset in seconds to the system boot timestamp. */
+    /* Subtract process age (uptime - start_seconds) from current wall-clock time. */
     long tps = get_ticks_per_sec();
-    time_t boot = get_boot_time();
-    return boot + (time_t)(t / (unsigned long long)tps);
+    double age = uptime - ((double)t / (double)tps);
+    return time(NULL) - (time_t)age;
 }
 
 unsigned long get_total_mem_kb(void) {
