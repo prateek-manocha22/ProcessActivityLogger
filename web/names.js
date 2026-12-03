@@ -50,7 +50,8 @@ const NAMES_TABLE = {
   "node":               { title: "Node.js",                 description: "JavaScript runtime for running server-side scripts." },
   "psimon":             { title: "PSI Monitor",             description: "Kernel tool that monitors system pressure stall information." },
   "sshfs":              { title: "SSHFS",                   description: "Mounts a remote filesystem over SSH as a local directory." },
-  "sd-pam":             { title: "PAM Session",             description: "PAM security module helper process for user sessions." },
+  "sd-pam":             { title: "User Session Helper",    description: "PAM security module helper process for user sessions." },
+  "(sd-pam)":           { title: "User Session Helper",    description: "PAM security module helper process for user sessions." },
   kthreadd:             { title: "Kernel Thread Manager",   description: "Creates and manages all kernel threads (always PID 2)." },
   watchdogd:            { title: "Watchdog Daemon",         description: "Resets the system if it hangs or becomes unresponsive." },
   kswapd0:              { title: "Swap Manager",             description: "Moves unused memory pages to swap space to free up RAM." },
@@ -83,8 +84,17 @@ const PREFIX_RULES = [
  * Return { title, description } for a raw Linux process name.
  * Exact matches first, then prefix rules, then a sensible fallback.
  */
-function friendlyName(raw) {
+function friendlyName(raw, pid) {
   if (!raw) return { title: raw, description: "No description yet." };
+  if (raw === "systemd") {
+    if (String(pid) === "1") {
+      return NAMES_TABLE.systemd;
+    }
+    return {
+      title: "User Service Manager",
+      description: "Linux starts one copy for each logged-in user to run that user's background services."
+    };
+  }
   if (NAMES_TABLE[raw]) return NAMES_TABLE[raw];
   for (const rule of PREFIX_RULES) {
     if (raw.startsWith(rule.prefix)) {

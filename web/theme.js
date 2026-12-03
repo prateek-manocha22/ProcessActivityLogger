@@ -52,6 +52,7 @@
 
   var ICON_SUN = '<svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
   var ICON_MOON = '<svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>';
+  var ICON_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>';
   var ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 
   function currentPageId() {
@@ -100,8 +101,29 @@
     markCurrent();
   }
 
+  var ROUTES = ['live', 'events', 'notifications', 'system', 'performance'];
+
+  function routeNow() {
+    var h = (location.hash || '').replace('#', '').toLowerCase();
+    return ROUTES.indexOf(h) >= 0 ? h : 'live';
+  }
+
   window.PAL = {
     pages: PAGES,
+    // dashboard routing: use PAL.route.on(function (id) { showSection(id); })
+    route: {
+      ids: ROUTES,
+      current: routeNow,
+      go: function (id) { if (ROUTES.indexOf(id) >= 0) location.hash = id; },
+      on: function (cb) {
+        window.addEventListener('hashchange', function () { cb(routeNow()); });
+        cb(routeNow());
+      }
+    },
+    page: function (id) {
+      for (var i = 0; i < PAGES.length; i++) if (PAGES[i].id === id) return PAGES[i];
+      return PAGES[1];
+    },
     getTheme: function () { return root.getAttribute('data-theme'); },
     setTheme: function (t) { write(t); applyTheme(t); },
     stateWord: function (code) { return STATES[code] || (code ? String(code) : 'Unknown'); },
@@ -113,6 +135,14 @@
   function init() {
     var el = document.getElementById('pal-controls');
     if (el) buildControls(el);
+    var home = document.getElementById('pal-home');
+    if (home) {
+      home.className = 'icon-btn home-btn';
+      home.setAttribute('href', 'index.html');
+      home.setAttribute('aria-label', 'Home');
+      home.setAttribute('title', 'Home');
+      home.innerHTML = ICON_HOME;
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

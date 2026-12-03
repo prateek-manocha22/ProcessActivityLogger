@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Process Activity Logger</title>
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
 </head>
-<body>
+<body class="pal-bg">
 
   <!-- Toast container for CRITICAL alert notifications. -->
   <div id="toast-container" aria-live="assertive"></div>
@@ -14,11 +16,15 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <h1>Process Activity Logger</h1>
-        <div class="status-pill" id="logger-status">
-          <span class="status-dot dot-red" id="status-dot" aria-hidden="true"></span>
-          <span id="status-text">Logger is not running</span>
+        <div class="brand-top">
+          <a class="home-link" href="index.html">&lt;- Home</a>
+          <h1 class="pal-title">Process Activity Logger</h1>
+          <div class="status-pill" id="logger-status">
+            <span class="status-dot dot-red" id="status-dot" aria-hidden="true"></span>
+            <span id="status-text">Logger is not running</span>
+          </div>
         </div>
+        <p class="brand-sub">Monitoring the Linux machine that runs the logger (not your Mac or Windows PC)</p>
       </div>
 
       <div class="topbar-actions">
@@ -33,6 +39,7 @@
           </svg>
           <span class="unread-badge hidden" id="unread-badge">0</span>
         </button>
+        <div id="pal-controls"></div>
       </div>
     </div>
 
@@ -63,23 +70,23 @@
 
       <!-- Summary cards -->
       <div class="cards-grid" id="live-cards">
-        <div class="card">
+        <div class="card pal-card">
           <span class="card-label">Processes</span>
           <strong class="card-value" id="stat-total">0</strong>
         </div>
-        <div class="card">
-          <span class="card-label">Running (R)</span>
+        <div class="card pal-card">
+          <span class="card-label">Running</span>
           <strong class="card-value text-green" id="stat-running">0</strong>
         </div>
-        <div class="card">
-          <span class="card-label">Sleeping (S)</span>
+        <div class="card pal-card">
+          <span class="card-label">Sleeping</span>
           <strong class="card-value text-muted" id="stat-sleeping">0</strong>
         </div>
-        <div class="card">
-          <span class="card-label">Zombies (Z)</span>
+        <div class="card pal-card">
+          <span class="card-label">Zombies</span>
           <strong class="card-value text-red" id="stat-zombies">0</strong>
         </div>
-        <div class="card">
+        <div class="card pal-card">
           <span class="card-label">Threads</span>
           <strong class="card-value" id="stat-threads">0</strong>
         </div>
@@ -197,22 +204,22 @@
 
       <div class="new-items-bar hidden" id="alerts-new-bar"></div>
 
-      <div class="alerts-list" id="alerts-list">
+      <div class="alerts-grid" id="alerts-list">
         <div class="empty-state">No important alerts. Everything looks normal.</div>
       </div>
     </section>
 
     <!-- ===== Tab 4: Kernel & System ===== -->
     <section class="tab-panel" id="tab-kernel">
-      <div class="kernel-explainer card" style="margin-bottom:16px;">
+      <div class="kernel-explainer card pal-card" style="margin-bottom:16px;">
         <strong>About kernel threads</strong>
         <p>Kernel threads run entirely <em>inside</em> the Linux kernel. They have no program file on disk, are created by <code>kthreadd</code> (always PID&nbsp;2), and own no user-space memory — their RSS is always 0.</p>
       </div>
 
-      <h2 class="section-heading">Kernel Thread Families</h2>
+      <h2 class="section-heading pal-title">Kernel Thread Families</h2>
       <div class="kernel-families" id="kernel-families"></div>
 
-      <h2 class="section-heading" style="margin-top:20px;">System Services</h2>
+      <h2 class="section-heading pal-title" style="margin-top:20px;">System Services</h2>
       <div class="table-box">
         <table id="system-services-table">
           <thead>
@@ -234,61 +241,80 @@
     <section class="tab-panel" id="tab-perf">
 
       <!-- Pressure meters -->
-      <h2 class="section-heading">System Pressure</h2>
+      <h2 class="section-heading pal-title">System Pressure</h2>
       <div class="pressure-row">
-        <div class="pressure-card card">
+        <div class="pressure-card card pal-card">
           <div class="pressure-meter" id="meter-cpu"></div>
           <div class="pressure-label">CPU Pressure</div>
+          <div class="pressure-explain">How often programs had to wait for a CPU turn.</div>
+          <div class="pressure-peak" id="psi-cpu-peak">Peak in this range: —</div>
           <div class="pressure-note" id="psi-cpu-note"></div>
         </div>
-        <div class="pressure-card card">
+        <div class="pressure-card card pal-card">
           <div class="pressure-meter" id="meter-mem"></div>
           <div class="pressure-label">Memory Pressure</div>
+          <div class="pressure-explain">How often programs were stalled waiting for memory.</div>
+          <div class="pressure-peak" id="psi-mem-peak">Peak in this range: —</div>
           <div class="pressure-note" id="psi-mem-note"></div>
         </div>
-        <div class="pressure-card card">
+        <div class="pressure-card card pal-card">
           <div class="pressure-meter" id="meter-io"></div>
           <div class="pressure-label">I/O Pressure</div>
+          <div class="pressure-explain">How often programs were stalled waiting for the disk.</div>
+          <div class="pressure-peak" id="psi-io-peak">Peak in this range: —</div>
           <div class="pressure-note" id="psi-io-note"></div>
         </div>
       </div>
+      <p class="pressure-caption">A quiet machine shows 0%. That is normal and means nothing is waiting.</p>
 
       <!-- Big number cards -->
       <div class="cards-grid" style="margin-top:16px;">
-        <div class="card">
+        <div class="card pal-card">
           <span class="card-label">CPU Usage</span>
           <strong class="card-value" id="big-cpu">—</strong>
+          <span class="card-desc">Share of CPU time spent running programs right now.</span>
         </div>
-        <div class="card">
+        <div class="card pal-card">
           <span class="card-label">Memory Used</span>
           <strong class="card-value" id="big-mem">—</strong>
+          <span class="card-desc">RAM currently held by programs and the kernel.</span>
         </div>
-        <div class="card">
+        <div class="card pal-card">
           <span class="card-label">Swap Used</span>
           <strong class="card-value" id="big-swap">—</strong>
+          <span class="card-desc">Overflow memory moved to disk when RAM is full.</span>
         </div>
-        <div class="card">
+        <div class="card pal-card">
           <span class="card-label">Load Average (1m)</span>
           <strong class="card-value" id="big-load">—</strong>
+          <span class="card-desc">How many programs wanted the CPU on average over the last minute.</span>
         </div>
       </div>
 
       <!-- Line charts -->
-      <h2 class="section-heading" style="margin-top:20px;">History</h2>
+      <div class="history-header">
+        <h2 class="section-heading pal-title">History</h2>
+        <div class="scope-bar" id="perf-range-bar" style="margin-bottom:0;">
+          <button type="button" class="scope-btn" data-range="1min">1 min</button>
+          <button type="button" class="scope-btn active" data-range="5min">5 min</button>
+          <button type="button" class="scope-btn" data-range="10min">10 min</button>
+          <button type="button" class="scope-btn" data-range="all">All</button>
+        </div>
+      </div>
       <div class="charts-grid">
-        <div class="chart-card card">
+        <div class="chart-card card pal-card">
           <div class="chart-title">CPU Usage %</div>
           <div class="chart-area" id="chart-cpu"></div>
         </div>
-        <div class="chart-card card">
+        <div class="chart-card card pal-card">
           <div class="chart-title">Memory Used %</div>
           <div class="chart-area" id="chart-mem"></div>
         </div>
-        <div class="chart-card card">
+        <div class="chart-card card pal-card">
           <div class="chart-title">Swap Used MB</div>
           <div class="chart-area" id="chart-swap"></div>
         </div>
-        <div class="chart-card card">
+        <div class="chart-card card pal-card">
           <div class="chart-title">System Pressure</div>
           <div class="chart-area" id="chart-pressure"></div>
         </div>
@@ -296,32 +322,32 @@
 
       <!-- Top processes -->
       <div class="top-procs-grid">
-        <div class="card">
+        <div class="card pal-card">
           <div class="chart-title">Top 10 by CPU</div>
           <div id="hbar-cpu"></div>
         </div>
-        <div class="card">
+        <div class="card pal-card">
           <div class="chart-title">Top 10 by Memory</div>
           <div id="hbar-mem"></div>
         </div>
       </div>
 
       <!-- Workload summary -->
-      <h2 class="section-heading" style="margin-top:20px;">Workload Breakdown</h2>
+      <h2 class="section-heading pal-title" style="margin-top:20px;">Workload Breakdown</h2>
       <div class="cards-grid" id="workload-cards">
-        <div class="card">
+        <div class="card pal-card">
           <span class="card-label">CPU-Bound</span>
           <strong class="card-value text-red" id="wl-cpu">0</strong>
         </div>
-        <div class="card">
+        <div class="card pal-card">
           <span class="card-label">I/O-Bound</span>
-          <strong class="card-value text-orange" id="wl-io">0</strong>
+          <strong class="card-value text-rose" id="wl-io">0</strong>
         </div>
-        <div class="card">
+        <div class="card pal-card">
           <span class="card-label">Active</span>
           <strong class="card-value text-accent" id="wl-active">0</strong>
         </div>
-        <div class="card">
+        <div class="card pal-card">
           <span class="card-label">Idle</span>
           <strong class="card-value text-muted" id="wl-idle">0</strong>
         </div>
@@ -329,6 +355,27 @@
 
     </section>
   </main>
+
+  <!-- Notification detail modal -->
+  <div id="alert-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="alert-modal-title">
+    <div class="modal-card pal-card" id="alert-modal">
+      <div class="modal-top">
+        <div class="modal-badges" id="alert-modal-badges"></div>
+        <button type="button" class="icon-btn modal-close-x" id="alert-modal-x" aria-label="Close modal">&times;</button>
+      </div>
+      <h2 class="pal-title modal-title" id="alert-modal-title"></h2>
+      <p class="modal-message" id="alert-modal-message"></p>
+      <div class="modal-meaning">
+        <strong>What this means</strong>
+        <p id="alert-modal-meaning"></p>
+      </div>
+      <dl class="modal-details" id="alert-modal-details"></dl>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="alert-modal-activity">Show process activity</button>
+        <button type="button" class="btn btn-secondary" id="alert-modal-close">Close</button>
+      </div>
+    </div>
+  </div>
 
   <script src="names.js"></script>
   <script src="charts.js"></script>

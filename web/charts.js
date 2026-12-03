@@ -1,5 +1,6 @@
 /**
  * charts.js — Plain SVG chart utilities. No dependencies.
+ * Reads theme colours via PAL.cssVar(...) at draw time.
  *
  * Exported helpers:
  *   drawLineChart(container, seriesList, opts)
@@ -10,6 +11,15 @@
 /* Return a text representation of a number rounded to 1 decimal. */
 function fmtNum(v) {
   return Number.isFinite(v) ? v.toFixed(1) : "0.0";
+}
+
+/* Resolve a CSS variable name (or return raw color if not a --var). */
+function resolveColor(tokenOrVar) {
+  if (!tokenOrVar) return PAL.cssVar("--accent");
+  if (tokenOrVar.startsWith("--")) return PAL.cssVar(tokenOrVar);
+  const m = /^var\((--[^)]+)\)$/.exec(tokenOrVar);
+  if (m) return PAL.cssVar(m[1]);
+  return tokenOrVar;
 }
 
 /* Map a data value to an SVG Y coordinate given the chart viewport. */
@@ -29,30 +39,38 @@ function buildPoints(pairs) {
   return pairs.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
 }
 
+let gradSeq = 0;
+
 /**
  * Draw one or more line series into a container element as a plain SVG.
  *
  * @param {HTMLElement} container  — Element to put the SVG into (replaces children).
  * @param {Array}       seriesList — [{ label, color, values: number[], times: string[] }]
- * @param {Object}      opts       — { width, height, yLabel, yMin, yMax, unit }
+ * @param {Object}      opts       — { width, height, yMin, yMax, unit, emptyMessage }
  */
 function drawLineChart(container, seriesList, opts = {}) {
+  if (!container) return;
   const W    = opts.width  || 600;
-  const H    = opts.height || 180;
-  const PAD  = { top: 12, right: 16, bottom: 32, left: 44 };
+  const H    = opts.height || 220;
+  const PAD  = { top: 14, right: 16, bottom: 38, left: 52 };
   const cW   = W - PAD.left - PAD.right;
   const cH   = H - PAD.top  - PAD.bottom;
   const unit = opts.unit || "";
+
+  const borderCol = PAL.cssVar("--border");
+  const mutedCol  = PAL.cssVar("--muted");
+  const panelCol  = PAL.cssVar("--panel-strong");
 
   /* Determine the visible Y range across all series. */
   let allVals = [];
   for (const s of seriesList) allVals = allVals.concat(s.values);
   const dataMin = allVals.length ? Math.min(...allVals) : 0;
-  const dataMax = allVals.length ? Math.max(...allVals) : 100;
+  const dataMax = allVals.length ? Math.max(...allVals) : 0;
   const yMin = opts.yMin != null ? opts.yMin : Math.max(0, dataMin - (dataMax - dataMin) * 0.1);
-  const yMax = opts.yMax != null ? opts.yMax : (dataMax > yMin ? dataMax * 1.1 : yMin + 10);
+  let   yMax = opts.yMax != null ? opts.yMax : (dataMax > yMin ? dataMax * 1.15 : yMin + 10);
+  if (opts.minYMax != null && yMax < opts.minYMax) yMax = opts.minYMax;
 
-  /* Build 5 evenly spaced Y-axis grid lines. */
+  /* 4 horizontal grid lines (5 ticks including min and max). */
   const TICKS = 4;
   const yGridLines = [];
   for (let i = 0; i <= TICKS; i++) {
@@ -61,9 +79,7 @@ function drawLineChart(container, seriesList, opts = {}) {
     yGridLines.push({ v, y });
   }
 
-  /* Tooltip state shared by all series in this chart. */
   let tooltipEl = null;
-
   const ns = "http://www.w3.org/2000/svg";
 
   const svg = document.createElementNS(ns, "svg");
@@ -73,7 +89,9 @@ function drawLineChart(container, seriesList, opts = {}) {
   svg.style.display = "block";
   svg.style.overflow = "visible";
 
-  /* Chart plot area group, offset by padding. */
+  const defs = document.createElementNS(ns, "defs");
+  svg.appendChild(defs);
+
   const g = document.createElementNS(ns, "g");
   g.setAttribute("transform", `translate(${PAD.left},${PAD.top})`);
 
@@ -81,35 +99,34 @@ function drawLineChart(container, seriesList, opts = {}) {
   const bg = document.createElementNS(ns, "rect");
   bg.setAttribute("width",  String(cW));
   bg.setAttribute("height", String(cH));
-  bg.setAttribute("fill",   "var(--surface-alt)");
-  bg.setAttribute("rx",     "4");
+  bg.setAttribute("fill",   panelCol);
+  bg.setAttribute("rx",     "6");
   g.appendChild(bg);
 
-  /* Y-axis grid lines and labels. */
+  /* Y-axis grid lines and 12px labels. */
   for (const { v, y } of yGridLines) {
     const line = document.createElementNS(ns, "line");
     line.setAttribute("x1", "0");
     line.setAttribute("y1", y.toFixed(1));
     line.setAttribute("x2", String(cW));
     line.setAttribute("y2", y.toFixed(1));
-    line.setAttribute("stroke", "var(--border)");
+    line.setAttribute("stroke", borderCol);
     line.setAttribute("stroke-width", "1");
     g.appendChild(line);
 
     const label = document.createElementNS(ns, "text");
-    label.setAttribute("x", "-6");
+    label.setAttribute("x", "-8");
     label.setAttribute("y", (y + 4).toFixed(1));
     label.setAttribute("text-anchor", "end");
-    label.setAttribute("font-size",   "10");
-    label.setAttribute("fill",        "var(--text-muted)");
+    label.setAttribute("font-size",   "12");
+    label.setAttribute("fill",        mutedCol);
     label.textContent = fmtNum(v) + unit;
     g.appendChild(label);
   }
 
-  /* Determine total samples (all series must share the same length). */
   const nPoints = seriesList.length ? seriesList[0].values.length : 0;
 
-  /* X-axis time labels (first and last). */
+  /* X-axis 12px time labels (first and last). */
   if (nPoints > 0 && seriesList[0].times && seriesList[0].times.length) {
     const times = seriesList[0].times;
     [[0, "start"], [nPoints - 1, "end"]].forEach(([idx, anchor]) => {
@@ -118,25 +135,69 @@ function drawLineChart(container, seriesList, opts = {}) {
       tl.setAttribute("x", tx.toFixed(1));
       tl.setAttribute("y", String(cH + 18));
       tl.setAttribute("text-anchor", anchor === "start" ? "start" : "end");
-      tl.setAttribute("font-size", "10");
-      tl.setAttribute("fill", "var(--text-muted)");
+      tl.setAttribute("font-size", "12");
+      tl.setAttribute("fill", mutedCol);
       tl.textContent = (times[idx] || "").slice(11, 19);
       g.appendChild(tl);
     });
   }
 
+  /* Optional empty message when all values are 0. */
+  if (opts.emptyMessage && allVals.length && allVals.every(v => v === 0)) {
+    const msg = document.createElementNS(ns, "text");
+    msg.setAttribute("x", String(cW / 2));
+    msg.setAttribute("y", String(cH / 2));
+    msg.setAttribute("text-anchor", "middle");
+    msg.setAttribute("font-size", "12");
+    msg.setAttribute("fill", mutedCol);
+    msg.textContent = opts.emptyMessage;
+    g.appendChild(msg);
+  }
+
+  /* Crosshair line shared across series. */
+  const crosshair = document.createElementNS(ns, "line");
+  crosshair.setAttribute("y1", "0");
+  crosshair.setAttribute("y2", String(cH));
+  crosshair.setAttribute("stroke", mutedCol);
+  crosshair.setAttribute("stroke-width", "1");
+  crosshair.setAttribute("stroke-dasharray", "3 3");
+  crosshair.style.display = "none";
+  g.appendChild(crosshair);
+
   /* Draw each series. */
   for (const series of seriesList) {
-    const { values, times = [], color = "#3b82f6" } = series;
+    const { values, times = [] } = series;
+    const color = resolveColor(series.color);
     if (!values.length) continue;
 
-    /* Build coordinate pairs. */
     const coords = values.map((v, i) => [
       xScale(i, values.length, cW),
       yScale(v, yMin, yMax, cH)
     ]);
 
-    /* Filled area under the line. */
+    /* Soft gradient area under the line. */
+    const gradId = `pal-grad-${++gradSeq}`;
+    const grad = document.createElementNS(ns, "linearGradient");
+    grad.setAttribute("id", gradId);
+    grad.setAttribute("x1", "0");
+    grad.setAttribute("y1", "0");
+    grad.setAttribute("x2", "0");
+    grad.setAttribute("y2", "1");
+
+    const stop1 = document.createElementNS(ns, "stop");
+    stop1.setAttribute("offset", "0%");
+    stop1.setAttribute("stop-color", color);
+    stop1.setAttribute("stop-opacity", "0.26");
+
+    const stop2 = document.createElementNS(ns, "stop");
+    stop2.setAttribute("offset", "100%");
+    stop2.setAttribute("stop-color", color);
+    stop2.setAttribute("stop-opacity", "0");
+
+    grad.appendChild(stop1);
+    grad.appendChild(stop2);
+    defs.appendChild(grad);
+
     const areaPoints = [
       `0,${cH}`,
       ...coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`),
@@ -145,21 +206,20 @@ function drawLineChart(container, seriesList, opts = {}) {
 
     const area = document.createElementNS(ns, "polygon");
     area.setAttribute("points", areaPoints);
-    area.setAttribute("fill",   color);
-    area.setAttribute("opacity","0.12");
+    area.setAttribute("fill",   `url(#${gradId})`);
     g.appendChild(area);
 
-    /* The line itself. */
+    /* 2px line with rounded joins. */
     const polyline = document.createElementNS(ns, "polyline");
-    polyline.setAttribute("points",       buildPoints(coords));
-    polyline.setAttribute("fill",         "none");
-    polyline.setAttribute("stroke",       color);
-    polyline.setAttribute("stroke-width", "1.8");
+    polyline.setAttribute("points",          buildPoints(coords));
+    polyline.setAttribute("fill",            "none");
+    polyline.setAttribute("stroke",          color);
+    polyline.setAttribute("stroke-width",    "2");
     polyline.setAttribute("stroke-linejoin", "round");
     polyline.setAttribute("stroke-linecap",  "round");
     g.appendChild(polyline);
 
-    /* Invisible wide overlay strip for hover detection per data point. */
+    /* Hover overlay strip per data point. */
     if (nPoints > 0) {
       const slotW = cW / Math.max(nPoints - 1, 1);
       for (let i = 0; i < values.length; i++) {
@@ -181,7 +241,10 @@ function drawLineChart(container, seriesList, opts = {}) {
           tooltipEl.textContent = `${series.label}: ${fmtNum(values[i])}${unit}  ${(times[i] || "").slice(11, 19)}`;
           tooltipEl.style.display = "block";
 
-          /* Draw a crosshair dot. */
+          crosshair.setAttribute("x1", cx.toFixed(1));
+          crosshair.setAttribute("x2", cx.toFixed(1));
+          crosshair.style.display = "block";
+
           const existing = g.querySelector(".chart-dot");
           if (existing) existing.remove();
           const dot = document.createElementNS(ns, "circle");
@@ -200,6 +263,7 @@ function drawLineChart(container, seriesList, opts = {}) {
         });
         hit.addEventListener("mouseleave", () => {
           if (tooltipEl) tooltipEl.style.display = "none";
+          crosshair.style.display = "none";
           const dot = g.querySelector(".chart-dot");
           if (dot) dot.remove();
         });
@@ -212,20 +276,21 @@ function drawLineChart(container, seriesList, opts = {}) {
   if (seriesList.length > 1) {
     let lx = 4;
     for (const s of seriesList) {
+      const col = resolveColor(s.color);
       const dot = document.createElementNS(ns, "circle");
       dot.setAttribute("cx", String(lx + 5));
-      dot.setAttribute("cy", String(cH + 26));
+      dot.setAttribute("cy", String(cH + 31));
       dot.setAttribute("r",  "4");
-      dot.setAttribute("fill", s.color || "#3b82f6");
+      dot.setAttribute("fill", col);
       g.appendChild(dot);
       const lt = document.createElementNS(ns, "text");
-      lt.setAttribute("x", String(lx + 13));
-      lt.setAttribute("y", String(cH + 30));
-      lt.setAttribute("font-size", "10");
-      lt.setAttribute("fill", "var(--text-muted)");
+      lt.setAttribute("x", String(lx + 14));
+      lt.setAttribute("y", String(cH + 35));
+      lt.setAttribute("font-size", "12");
+      lt.setAttribute("fill", mutedCol);
       lt.textContent = s.label || "";
       g.appendChild(lt);
-      lx += 80;
+      lx += 86;
     }
   }
 
@@ -240,13 +305,18 @@ function drawLineChart(container, seriesList, opts = {}) {
  * @param {Object}      opts  — { maxValue, unit, barHeight }
  */
 function drawHBar(container, rows, opts = {}) {
+  if (!container) return;
   const barH   = opts.barHeight || 22;
-  const PAD    = { left: 140, right: 60 };
-  const H      = rows.length * (barH + 6) + 8;
+  const PAD    = { left: 145, right: 64 };
+  const H      = Math.max(rows.length * (barH + 6) + 8, 30);
   const W      = 500;
   const maxVal = opts.maxValue || Math.max(...rows.map(r => r.value), 1);
   const unit   = opts.unit || "";
   const ns     = "http://www.w3.org/2000/svg";
+
+  const textCol  = PAL.cssVar("--text");
+  const mutedCol = PAL.cssVar("--muted");
+  const trackCol = PAL.cssVar("--panel-strong");
 
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -254,16 +324,17 @@ function drawHBar(container, rows, opts = {}) {
   svg.setAttribute("height", String(H));
 
   rows.forEach((row, i) => {
-    const y   = i * (barH + 6) + 4;
+    const y    = i * (barH + 6) + 4;
     const barW = ((row.value || 0) / maxVal) * (W - PAD.left - PAD.right);
+    const col  = resolveColor(row.color);
 
     /* Row label. */
     const lbl = document.createElementNS(ns, "text");
-    lbl.setAttribute("x", String(PAD.left - 6));
+    lbl.setAttribute("x", String(PAD.left - 8));
     lbl.setAttribute("y", String(y + barH - 6));
     lbl.setAttribute("text-anchor", "end");
-    lbl.setAttribute("font-size",   "11");
-    lbl.setAttribute("fill",        "var(--text)");
+    lbl.setAttribute("font-size",   "12");
+    lbl.setAttribute("fill",        textCol);
     lbl.textContent = row.label.length > 18 ? row.label.slice(0, 17) + "…" : row.label;
     svg.appendChild(lbl);
 
@@ -273,7 +344,7 @@ function drawHBar(container, rows, opts = {}) {
     bg.setAttribute("y",      String(y));
     bg.setAttribute("width",  String(W - PAD.left - PAD.right));
     bg.setAttribute("height", String(barH));
-    bg.setAttribute("fill",   "var(--surface-alt)");
+    bg.setAttribute("fill",   trackCol);
     bg.setAttribute("rx",     "4");
     svg.appendChild(bg);
 
@@ -284,17 +355,17 @@ function drawHBar(container, rows, opts = {}) {
       bar.setAttribute("y",      String(y));
       bar.setAttribute("width",  barW.toFixed(1));
       bar.setAttribute("height", String(barH));
-      bar.setAttribute("fill",   row.color || "var(--accent)");
+      bar.setAttribute("fill",   col);
       bar.setAttribute("rx",     "4");
       svg.appendChild(bar);
     }
 
     /* Value label. */
     const vl = document.createElementNS(ns, "text");
-    vl.setAttribute("x",           String(PAD.left + (W - PAD.left - PAD.right) + 6));
-    vl.setAttribute("y",           String(y + barH - 6));
-    vl.setAttribute("font-size",   "11");
-    vl.setAttribute("fill",        "var(--text-muted)");
+    vl.setAttribute("x",         String(PAD.left + (W - PAD.left - PAD.right) + 8));
+    vl.setAttribute("y",         String(y + barH - 6));
+    vl.setAttribute("font-size", "12");
+    vl.setAttribute("fill",      mutedCol);
     vl.textContent = fmtNum(row.value) + unit;
     svg.appendChild(vl);
   });
@@ -303,37 +374,38 @@ function drawHBar(container, rows, opts = {}) {
 }
 
 /**
- * Draw a semicircular pressure meter gauge.
+ * Draw a semicircular pressure meter gauge (without duplicate title).
  * @param {HTMLElement} container
  * @param {number}      value   — 0–100 or -1 for N/A
  * @param {string}      label
- * @param {Object}      opts    — { width, fallbackText }
+ * @param {Object}      opts    — { width }
  */
 function drawPressureMeter(container, value, label, opts = {}) {
+  if (!container) return;
   const W   = opts.width || 180;
-  const H   = 100;
+  const H   = 96;
   const cx  = W / 2;
-  const cy  = 88;
-  const r   = 68;
+  const cy  = 82;
+  const r   = 64;
   const ns  = "http://www.w3.org/2000/svg";
   const NA  = value < 0;
 
-  /* Decide colour based on threshold. */
-  let color = "#22c55e";
+  const borderCol = PAL.cssVar("--border");
+  const mutedCol  = PAL.cssVar("--muted");
+
+  let color = PAL.cssVar("--ok");
   if (NA || value === 0) {
-    color = "#22c55e";
+    color = PAL.cssVar("--ok");
   } else if (value >= 30) {
-    color = "#ef4444";
+    color = PAL.cssVar("--crit");
   } else if (value >= 10) {
-    color = "#f59e0b";
+    color = PAL.cssVar("--rose");
   }
 
-  /* Arc: 180° semicircle from -180° to 0° (left to right along the bottom). */
   const startAngle = Math.PI;
   const endAngle   = NA ? Math.PI : (Math.PI - (Math.min(value, 100) / 100) * Math.PI);
   const sweepAngle = startAngle - endAngle;
 
-  /* Convert polar to cartesian. */
   function polar(angle) {
     return [cx + r * Math.cos(angle), cy - r * Math.sin(angle)];
   }
@@ -342,9 +414,7 @@ function drawPressureMeter(container, value, label, opts = {}) {
   const [ex, ey] = polar(endAngle);
   const large    = sweepAngle > Math.PI ? 1 : 0;
 
-  /* Background arc (always full semicircle). */
   const bgPath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
-  /* Filled arc. */
   const fgPath = NA
     ? ""
     : `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}`;
@@ -353,47 +423,35 @@ function drawPressureMeter(container, value, label, opts = {}) {
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("width",   "100%");
   svg.setAttribute("height",  String(H));
+  if (label) svg.setAttribute("aria-label", label);
 
-  /* Background track. */
   const bgArc = document.createElementNS(ns, "path");
   bgArc.setAttribute("d", bgPath);
-  bgArc.setAttribute("stroke",       "var(--border)");
-  bgArc.setAttribute("stroke-width", "12");
-  bgArc.setAttribute("fill",         "none");
+  bgArc.setAttribute("stroke",         borderCol);
+  bgArc.setAttribute("stroke-width",   "12");
+  bgArc.setAttribute("fill",           "none");
   bgArc.setAttribute("stroke-linecap", "round");
   svg.appendChild(bgArc);
 
-  /* Filled arc. */
   if (!NA && fgPath) {
     const fgArc = document.createElementNS(ns, "path");
     fgArc.setAttribute("d", fgPath);
-    fgArc.setAttribute("stroke",       color);
-    fgArc.setAttribute("stroke-width", "12");
-    fgArc.setAttribute("fill",         "none");
+    fgArc.setAttribute("stroke",         color);
+    fgArc.setAttribute("stroke-width",   "12");
+    fgArc.setAttribute("fill",           "none");
     fgArc.setAttribute("stroke-linecap", "round");
     svg.appendChild(fgArc);
   }
 
-  /* Centre value text. */
   const valTxt = document.createElementNS(ns, "text");
   valTxt.setAttribute("x",           String(cx));
-  valTxt.setAttribute("y",           String(cy - 8));
+  valTxt.setAttribute("y",           String(cy - 6));
   valTxt.setAttribute("text-anchor", "middle");
   valTxt.setAttribute("font-size",   "22");
   valTxt.setAttribute("font-weight", "700");
-  valTxt.setAttribute("fill",        NA ? "var(--text-muted)" : color);
+  valTxt.setAttribute("fill",        NA ? mutedCol : color);
   valTxt.textContent = NA ? "N/A" : fmtNum(value) + "%";
   svg.appendChild(valTxt);
-
-  /* Label below. */
-  const lblTxt = document.createElementNS(ns, "text");
-  lblTxt.setAttribute("x",           String(cx));
-  lblTxt.setAttribute("y",           String(cy + 10));
-  lblTxt.setAttribute("text-anchor", "middle");
-  lblTxt.setAttribute("font-size",   "11");
-  lblTxt.setAttribute("fill",        "var(--text-muted)");
-  lblTxt.textContent = label;
-  svg.appendChild(lblTxt);
 
   container.replaceChildren(svg);
 }
