@@ -1,0 +1,219 @@
+/* ==========================================================
+   Process Activity Logger - shared theme (landing + dashboard)
+   Palette: purple, white, black. No orange or yellow anywhere.
+   Every colour in the project must come from the variables below.
+   ========================================================== */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+/* ---------- Dark (default, matches the logo image) ---------- */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #050507;
+  --bg-2: #0b0b10;
+  --glow-a: rgba(150, 78, 234, 0.30);   /* purple glow, top-left corner */
+  --glow-b: rgba(255, 255, 255, 0.11);  /* white glow, bottom-right corner */
+  --panel: rgba(255, 255, 255, 0.035);
+  --panel-strong: rgba(255, 255, 255, 0.065);
+  --border: rgba(169, 112, 240, 0.20);
+  --border-strong: rgba(169, 112, 240, 0.45);
+  --text: #f4f1fb;
+  --text-dim: #cbc5da;
+  --muted: #8f88a1;
+  --accent: #a970f0;        /* main purple, sampled from the logo */
+  --accent-2: #cdb4f7;      /* light lavender */
+  --accent-dim: #6f4bb8;    /* deep purple for lines and borders */
+  --on-accent: #0b0612;     /* text on a purple button */
+  --ok: #6fbf96;            /* dim green: running, healthy */
+  --info: #cdc3e8;          /* soft lavender grey: information (no blue) */
+  --rose: #d97ab0;          /* dim pink: warnings */
+  --crit: #e2677a;          /* dim red: critical, zombie */
+  --idle: #7f7a93;          /* grey-violet: sleeping, idle */
+  --shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  --ring: rgba(169, 112, 240, 0.40);
+
+  /* v2: neutral greys for tables, cards and the dashboards */
+  --surface-header: #1d1d23;      /* dark grey: table header, top panels */
+  --surface-row: #2a2a31;         /* grey: table rows */
+  --surface-row-alt: #303038;
+  --surface-row-hover: #383842;
+  --surface-card: #1a1a20;        /* cards and panels */
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.24);
+  --glow-white: 0 0 0 1px rgba(255, 255, 255, 0.30), 0 0 24px rgba(255, 255, 255, 0.10);
+  --accent-soft: #9a86d1;         /* dim purple for selected items */
+  --accent-soft-bg: rgba(154, 134, 209, 0.18);
+  --lavender: #d9cff4;            /* very light purple */
+  --scroll-thumb: #5a5a65;
+  --scroll-thumb-hover: #777784;
+}
+
+/* ---------- Light ---------- */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f8f6fc;
+  --bg-2: #ffffff;
+  --glow-a: rgba(150, 78, 234, 0.22);
+  --glow-b: rgba(20, 16, 32, 0.09);
+  --panel: rgba(255, 255, 255, 0.72);
+  --panel-strong: rgba(255, 255, 255, 0.95);
+  --border: rgba(110, 60, 200, 0.18);
+  --border-strong: rgba(110, 60, 200, 0.42);
+  --text: #130e20;
+  --text-dim: #3c3452;
+  --muted: #6d6682;
+  --accent: #7b3fe0;
+  --accent-2: #5a2bb5;
+  --accent-dim: #b69af0;
+  --on-accent: #ffffff;
+  --ok: #2f8a63;
+  --info: #5f4aa0;
+  --rose: #b7457f;
+  --crit: #c23a50;
+  --idle: #78728d;
+  --shadow: 0 20px 60px rgba(60, 30, 120, 0.16);
+  --ring: rgba(123, 63, 224, 0.35);
+
+  /* v2 neutral greys, light mode */
+  --surface-header: #d9d9e1;
+  --surface-row: #f1f1f5;
+  --surface-row-alt: #e9e9ef;
+  --surface-row-hover: #dfdfe8;
+  --surface-card: #ffffff;
+  --line: rgba(20, 20, 35, 0.12);
+  --line-strong: rgba(20, 20, 35, 0.30);
+  --glow-white: 0 0 0 1px rgba(20, 20, 35, 0.22), 0 10px 28px rgba(20, 20, 35, 0.12);
+  --accent-soft: #6b52b0;
+  --accent-soft-bg: rgba(107, 82, 176, 0.12);
+  --lavender: #5f4aa0;
+  --scroll-thumb: #b2b2bd;
+  --scroll-thumb-hover: #8f8f9c;
+}
+
+/* ---------- Page background: black with faded corners ---------- */
+html { background: var(--bg); }
+
+body.pal-bg {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+body.pal-bg::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(62% 56% at 0% 0%, var(--glow-a), transparent 72%),
+    radial-gradient(56% 50% at 100% 100%, var(--glow-b), transparent 72%);
+}
+
+::selection { background: var(--accent); color: var(--on-accent); }
+* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+*::-webkit-scrollbar { width: 11px; height: 11px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); border: 3px solid transparent; background-clip: padding-box; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 14px 28px; border-radius: 999px;
+  font: 600 1rem var(--font-sans);
+  text-decoration: none; cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
+}
+.btn:focus-visible, .icon-btn:focus-visible, .pal-menu a:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 3px;
+}
+.btn-primary {
+  background: var(--accent); color: var(--on-accent);
+  box-shadow: 0 10px 34px -8px var(--ring);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 44px -8px var(--ring); }
+.btn-ghost {
+  background: transparent; color: var(--text); border-color: var(--border-strong);
+}
+.btn-ghost:hover { background: var(--panel-strong); transform: translateY(-2px); box-shadow: var(--glow-white); }
+
+.icon-btn {
+  width: 42px; height: 42px; display: inline-grid; place-items: center;
+  border-radius: 50%; cursor: pointer;
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--border);
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.icon-btn:hover { background: var(--panel-strong); border-color: var(--line-strong); box-shadow: var(--glow-white); }
+.icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* sun shows in dark mode, moon shows in light mode */
+:root[data-theme='dark'] .i-moon, :root:not([data-theme]) .i-moon { display: none; }
+:root[data-theme='light'] .i-sun { display: none; }
+
+/* ---------- Top-right controls (theme button + menu) ---------- */
+#pal-controls { display: flex; align-items: center; gap: 10px; position: relative; z-index: 50; }
+.pal-menu-wrap { position: relative; }
+.pal-menu {
+  position: absolute; right: 0; top: calc(100% + 12px);
+  width: min(320px, 86vw); padding: 8px;
+  background: var(--bg-2); border: 1px solid var(--border-strong);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  opacity: 0; transform: translateY(-6px); pointer-events: none;
+  transition: opacity .16s ease, transform .16s ease;
+}
+:root[data-theme='dark'] .pal-menu { background: rgba(14, 12, 22, 0.97); backdrop-filter: blur(14px); }
+.pal-menu.open { opacity: 1; transform: none; pointer-events: auto; }
+.pal-menu a {
+  display: block; padding: 11px 14px; border-radius: var(--radius-sm);
+  color: var(--text); text-decoration: none;
+}
+.pal-menu a:hover, .pal-menu a.current { background: var(--panel-strong); }
+.pal-menu a.current b { color: var(--accent-soft); }
+.pal-menu a.current { box-shadow: inset 2px 0 0 var(--accent-soft); }
+.pal-menu b { display: block; font-weight: 600; font-size: .95rem; }
+.pal-menu small { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; }
+
+/* ---------- Shared building blocks for the dashboards ---------- */
+.pal-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.pal-card:hover { border-color: var(--line-strong); box-shadow: var(--glow-white); }
+
+.pal-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 11px; border-radius: 999px; font-size: .75rem; font-weight: 600;
+  background: color-mix(in srgb, var(--tone, var(--idle)) 16%, transparent);
+  color: var(--tone, var(--idle));
+  border: 1px solid color-mix(in srgb, var(--tone, var(--idle)) 35%, transparent);
+}
+.tone-ok { --tone: var(--ok); }
+.tone-info { --tone: var(--info); }
+.tone-accent { --tone: var(--accent); }
+.tone-rose { --tone: var(--rose); }
+.tone-crit { --tone: var(--crit); }
+.tone-idle { --tone: var(--idle); }
+
+h1.pal-title, h2.pal-title { font-family: var(--font-serif); font-weight: 700; letter-spacing: .01em; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

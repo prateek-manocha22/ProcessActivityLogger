@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Process Activity Logger</title>
+  <meta name="description" content="A Linux process monitor written in C, with live dashboards, an event log and alerts.">
+  <link rel="stylesheet" href="theme.css">
+  <script src="theme.js"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+
+    /* ---------- top bar ---------- */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px clamp(20px, 5vw, 64px);
+      position: relative; z-index: 30; max-width: 1320px; margin: 0 auto;
+    }
+    .mono {
+      font-family: var(--font-serif); font-weight: 800; font-size: 1.4rem;
+      letter-spacing: .04em; color: var(--text); text-decoration: none;
+    }
+    .mono b { color: var(--accent); }
+
+    /* ---------- hero ---------- */
+    .hero {
+      display: grid; grid-template-columns: 1.05fr .95fr;
+      gap: clamp(28px, 5vw, 72px); align-items: center;
+      max-width: 1320px; margin: 0 auto;
+      min-height: calc(100vh - 110px);
+      padding: 0 clamp(20px, 5vw, 64px) 48px;
+    }
+    .hero-left > * { animation: rise .7s ease both; }
+    .hero-left > :nth-child(2) { animation-delay: .05s; }
+    .hero-left > :nth-child(3) { animation-delay: .12s; }
+    .hero-left > :nth-child(4) { animation-delay: .18s; }
+    .hero-left > :nth-child(5) { animation-delay: .24s; }
+    .hero-left > :nth-child(6) { animation-delay: .30s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+    /* the logo: the image in dark mode, matching live text in light mode */
+    .logo-img { display: block; width: min(100%, 640px); height: auto; margin: 0 0 26px -6px; }
+    .logo-text { display: none; margin: 0 0 26px; font-family: var(--font-serif); font-weight: 800; line-height: .98; font-size: clamp(3.2rem, 7vw, 5.6rem); letter-spacing: -.01em; }
+    .logo-text span { display: block; color: var(--accent); }
+    .logo-text em { font-style: normal; color: var(--text); }
+    .logo-text i { display: block; height: 3px; margin-top: 16px; width: 82%; background: linear-gradient(90deg, var(--accent), transparent); }
+    :root[data-theme='light'] .logo-img { display: none; }
+    :root[data-theme='light'] .logo-text { display: block; }
+
+    .lead { margin: 0 0 22px; max-width: 520px; color: var(--text-dim); font-size: clamp(1rem, 1.4vw, 1.15rem); line-height: 1.7; }
+
+    .status {
+      display: inline-flex; align-items: center; gap: 10px; margin-bottom: 10px;
+      padding: 7px 14px; border-radius: 999px; font-size: .85rem; color: var(--text-dim);
+      background: var(--panel); border: 1px solid var(--border);
+    }
+    .status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--idle); }
+    .status.on .dot { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 22%, transparent); }
+    .hint { margin: 0 0 6px; font-size: .82rem; color: var(--muted); }
+    .hint code { font-family: var(--font-mono); color: var(--accent-2); }
+    :root[data-theme='light'] .hint code { color: var(--accent); }
+
+    .cta { display: flex; flex-wrap: wrap; gap: 14px; margin: 18px 0 30px; }
+    .btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .facts { display: flex; flex-wrap: wrap; gap: 8px 30px; list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: .95rem; }
+    .facts b { color: var(--text); font-size: 1.05rem; margin-right: 4px; }
+
+    /* ---------- hero visual (process tree) ---------- */
+    .hero-visual {
+      position: relative; border-radius: 26px; padding: 18px;
+      background: var(--panel); border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow); isolation: isolate;
+      animation: rise .8s .1s ease both;
+    }
+    .hero-visual::before {
+      content: ''; position: absolute; inset: -40px; z-index: -1; border-radius: 50%;
+      background: radial-gradient(closest-side, var(--glow-a), transparent 75%);
+    }
+    .live-tag {
+      position: absolute; top: 20px; left: 22px; display: inline-flex; align-items: center; gap: 8px;
+      font-size: .78rem; font-weight: 600; color: var(--text-dim);
+      padding: 5px 12px; border-radius: 999px; background: var(--panel-strong); border: 1px solid var(--border);
+    }
+    .live-tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: blink 1.8s ease-in-out infinite; }
+    @keyframes blink { 50% { opacity: .25; } }
+
+    .vis { display: block; width: 100%; height: auto; }
+    .vis text { font-family: var(--font-sans); }
+    .vis .node rect { fill: var(--bg-2); stroke: var(--border-strong); stroke-width: 1; }
+    :root[data-theme='dark'] .vis .node rect { fill: rgba(16, 13, 26, .92); }
+    .vis .name { fill: var(--text); font-size: 14px; font-weight: 600; }
+    .vis .sub { fill: var(--muted); font-size: 10.5px; }
+    .vis .edge { fill: none; stroke: var(--accent-dim); stroke-width: 1.6; stroke-dasharray: 4 7; animation: flow 2.4s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -22; } }
+    .vis .d-ok { fill: var(--ok); } .vis .d-idle { fill: var(--idle); } .vis .d-crit { fill: var(--crit); }
+    .vis .zombie rect { stroke: var(--crit); }
+    .vis .node rect.ring { fill: none; stroke: var(--crit); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: ping 2.6s ease-out infinite; }
+    @keyframes ping { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.35, 1.6); } }
+    .vis .mini rect { fill: var(--panel-strong); stroke: var(--border); }
+    .vis .mini-title { fill: var(--muted); font-size: 11px; }
+    .vis .mini-num { fill: var(--text); font-size: 26px; font-weight: 700; }
+    .vis .spark { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---------- about section ---------- */
+    .about { max-width: 760px; margin: 0 auto; padding: 90px 24px 70px; text-align: center; scroll-margin-top: 20px; }
+    .about blockquote {
+      margin: 0 0 34px; font-family: var(--font-serif); font-style: italic;
+      font-size: clamp(1.5rem, 3.2vw, 2.2rem); line-height: 1.35; color: var(--text);
+    }
+    .about blockquote::before { content: '\201C'; display: block; font-size: 4.5rem; line-height: .6; color: var(--accent); margin-bottom: 8px; font-style: normal; }
+    .about p { margin: 0 0 18px; color: var(--text-dim); font-size: 1.05rem; line-height: 1.8; }
+    .about .tagline { margin-top: 38px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--muted); font-size: .88rem; letter-spacing: .04em; }
+
+    @media (max-width: 920px) {
+      .hero { grid-template-columns: 1fr; min-height: 0; }
+      .logo-img { width: min(100%, 520px); }
+      .hero-visual::before { inset: 0; }
+    }
+  </style>
+</head>
+<body class="pal-bg">
+
+  <header class="topbar">
+    <a class="mono" href="index.html" aria-label="Process Activity Logger home">P<b>A</b>L</a>
+    <div id="pal-controls"></div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-left">
+        <h1 class="sr-only">Process Activity Logger</h1>
+        <img class="logo-img" src="assets/logo.png" alt="" width="1405" height="425">
+        <div class="logo-text" aria-hidden="true"><span>Process</span><span>Activity <em>Logger</em></span><i></i></div>
+
+        <p class="lead">Watch every program on your Linux system come to life. See what starts, what stops and what slows things down, all recorded with the time and explained in plain words.</p>
+
+        <div class="status" id="statusPill"><i class="dot"></i><span id="statusText">Checking the logger...</span></div>
+        <p class="hint" id="statusHint" hidden>The logger is not running yet. Start it with <code>./run.sh start</code>, then refresh this page.</p>
+
+        <div class="cta">
+          <a class="btn btn-primary" href="dashboard.html#live">Start Engine
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn btn-ghost" href="#about">About the project
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+        </div>
+
+        <ul class="facts">
+          <li><b>1 sec</b>refresh</li>
+          <li><b>C</b>on Linux</li>
+          <li><b>5</b>dashboards</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <span class="live-tag"><i></i>Live</span>
+        <svg class="vis" viewBox="0 0 560 440" role="img">
+          <!-- connecting lines -->
+          <path class="edge" d="M280 86 C280 118 100 102 100 134"/>
+          <path class="edge" d="M280 86 L280 134"/>
+          <path class="edge" d="M280 86 C280 118 460 102 460 134"/>
+          <path class="edge" d="M100 186 L100 234"/>
+          <path class="edge" d="M280 186 L280 234"/>
+          <path class="edge" d="M100 286 L100 334"/>
+
+          <!-- processes -->
+          <g class="node"><rect x="212" y="34" width="136" height="52" rx="12"/><circle class="d-ok" cx="226" cy="51" r="4"/><text class="name" x="238" y="56">systemd</text><text class="sub" x="226" y="74">PID 1 · Running</text></g>
+          <g class="node"><rect x="32" y="134" width="136" height="52" rx="12"/><circle class="d-idle" cx="46" cy="151" r="4"/><text class="name" x="58" y="156">sshd</text><text class="sub" x="46" y="174">PID 812 · Sleeping</text></g>
+          <g class="node"><rect x="212" y="134" width="136" height="52" rx="12"/><circle class="d-idle" cx="226" cy="151" r="4"/><text class="name" x="238" y="156">cron</text><text class="sub" x="226" y="174">PID 640 · Sleeping</text></g>
+          <g class="node"><rect x="392" y="134" width="136" height="52" rx="12"/><circle class="d-ok" cx="406" cy="151" r="4"/><text class="name" x="418" y="156">logger</text><text class="sub" x="406" y="174">PID 2210 · Running</text></g>
+          <g class="node"><rect x="32" y="234" width="136" height="52" rx="12"/><circle class="d-idle" cx="46" cy="251" r="4"/><text class="name" x="58" y="256">bash</text><text class="sub" x="46" y="274">PID 2214 · Sleeping</text></g>
+          <g class="node"><rect x="212" y="234" width="136" height="52" rx="12"/><circle class="d-idle" cx="226" cy="251" r="4"/><text class="name" x="238" y="256">backup.sh</text><text class="sub" x="226" y="274">PID 3012 · Sleeping</text></g>
+          <g class="node zombie"><rect class="ring" x="32" y="334" width="136" height="52" rx="12"/><rect x="32" y="334" width="136" height="52" rx="12"/><circle class="d-crit" cx="46" cy="351" r="4"/><text class="name" x="58" y="356">make_zombie</text><text class="sub" x="46" y="374">PID 2290 · Zombie</text></g>
+
+          <!-- small live CPU card -->
+          <g class="mini">
+            <rect x="340" y="318" width="190" height="94" rx="14"/>
+            <text class="mini-title" x="358" y="342">Live CPU</text>
+            <text class="mini-num" x="358" y="384">38%</text>
+            <polyline class="spark" points="428,394 442,386 456,390 470,374 484,380 498,362 512,368"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="about" id="about">
+      <blockquote>Every program you run is a process. Every process has a story.</blockquote>
+      <p>Process Activity Logger is a monitoring tool for Linux, written in C. Every second it looks at the processes running on the machine, notices when one starts, stops or changes state, and writes it down with the time.</p>
+      <p>A set of dashboards turns that record into live tables, warnings and charts, so you can see what your system is doing and why, without needing to read a single log file.</p>
+      <p class="tagline">An Operating Systems mini project &nbsp;·&nbsp; Written in C &nbsp;·&nbsp; Runs on Linux</p>
+    </section>
+  </main>
+
+  <script>
+    /* Shows whether the logger is writing data right now.
+       It compares the age of logs/live.csv with the server clock. */
+    (function () {
+      var pill = document.getElementById('statusPill');
+      var text = document.getElementById('statusText');
+      var hint = document.getElementById('statusHint');
+      function show(running) {
+        pill.classList.toggle('on', running);
+        text.textContent = running ? 'Logger is running' : 'Logger is not running';
+        hint.hidden = running;
+      }
+      function check() {
+        fetch('../logs/live.csv', { method: 'HEAD', cache: 'no-store' })
+          .then(function (r) {
+            if (!r.ok) throw new Error('missing');
+            var modified = Date.parse(r.headers.get('Last-Modified') || '');
+            var now = Date.parse(r.headers.get('Date') || '') || Date.now();
+            show(!isNaN(modified) && (now - modified) < 8000);
+          })
+          .catch(function () { show(false); });
+      }
+      check();
+      setInterval(check, 3000);
+    })();
+  </script>
+</body>
+</html>

@@ -32,7 +32,7 @@ run: $(LOGGER)
 	./$(LOGGER)
 
 serve:
-	python3 -m http.server 8000
+	python3 serve.py
 
 clean:
 	rm -rf build

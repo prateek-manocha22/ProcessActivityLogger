@@ -1,0 +1,163 @@
+/* ==========================================================
+   Process Activity Logger - dashboard components
+   Loaded AFTER theme.css. Uses only the variables from theme.css.
+   Look: black page, grey and dark grey tables, dim purple for the
+   selected item, white glow on hover. No blue, no orange, no yellow.
+   ========================================================== */
+
+/* ---------- page shell ---------- */
+.pal-shell { max-width: 1440px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px) 60px; }
+
+/* ---------- header: [home] [title + subtitle] ............ [status] [time] [pause] [bell] [theme] [menu] ---------- */
+.pal-header {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  max-width: 1440px; margin: 0 auto;
+  padding: 20px clamp(16px, 4vw, 48px);
+  position: relative; z-index: 40;
+}
+.pal-brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.pal-brand .home-btn { width: 48px; height: 48px; flex: none; text-decoration: none; }
+.pal-brand .home-btn svg { width: 22px; height: 22px; }
+.pal-brand-text { min-width: 0; }
+.pal-brand-text h1 {
+  margin: 0; font-family: var(--font-serif); font-weight: 800;
+  font-size: clamp(1.7rem, 2.8vw, 2.35rem); line-height: 1.08; letter-spacing: -.01em; color: var(--text);
+}
+.pal-brand-text p { margin: 5px 0 0; font-size: .85rem; color: var(--muted); }
+.pal-header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.pal-meta { font-size: .82rem; color: var(--muted); white-space: nowrap; }
+
+.pal-status {
+  display: inline-flex; align-items: center; gap: 9px; white-space: nowrap;
+  padding: 7px 14px; border-radius: 999px; font-size: .85rem; color: var(--text-dim);
+  background: var(--surface-card); border: 1px solid var(--line);
+}
+.pal-status i { width: 9px; height: 9px; border-radius: 50%; background: var(--idle); }
+.pal-status.on i { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 22%, transparent); }
+
+.pal-switch { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-dim); cursor: pointer; user-select: none; }
+.pal-switch input { accent-color: var(--accent-soft); }
+
+.pal-bell { position: relative; }
+.pal-bell .count {
+  position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px;
+  display: grid; place-items: center; border-radius: 999px;
+  background: var(--accent-soft); color: var(--bg); font-size: .68rem; font-weight: 700;
+}
+
+/* ---------- current dashboard heading (the five tab names are NOT shown on the pages) ---------- */
+.pal-page-head { margin: 8px 0 22px; }
+.pal-page-head h2 { margin: 0; font-family: var(--font-serif); font-size: clamp(1.3rem, 2vw, 1.7rem); font-weight: 700; color: var(--text); }
+.pal-page-head p { margin: 4px 0 0; color: var(--muted); font-size: .92rem; }
+
+/* ---------- panels, cards, summary numbers ---------- */
+.pal-panel, .pal-stat {
+  background: var(--surface-card); border: 1px solid var(--line);
+  border-radius: var(--radius); transition: box-shadow .18s ease, border-color .18s ease, transform .18s ease;
+}
+.pal-panel { padding: 20px 22px; }
+.pal-panel:hover, .pal-stat:hover { border-color: var(--line-strong); box-shadow: var(--glow-white); }
+.pal-panel h3 { margin: 0 0 8px; font-size: 1rem; color: var(--text); }
+.pal-panel p { margin: 0; color: var(--text-dim); line-height: 1.6; }
+
+.pal-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-bottom: 22px; }
+.pal-stat { padding: 16px 20px; }
+.pal-stat .label { color: var(--muted); font-size: .85rem; }
+.pal-stat .value { margin-top: 6px; font-size: 1.9rem; font-weight: 700; color: var(--text); line-height: 1.1; }
+.pal-stat .hint { margin-top: 6px; font-size: .78rem; color: var(--muted); }
+
+.pal-section-title { margin: 28px 0 12px; font-family: var(--font-serif); font-size: .95rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+
+/* ---------- toolbar: chips, search, buttons ---------- */
+.pal-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.pal-toolbar .spacer { margin-left: auto; color: var(--muted); font-size: .85rem; }
+
+.pal-chip, .pal-btn {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  padding: 8px 16px; border-radius: 999px; font: 500 .9rem var(--font-sans);
+  color: var(--text-dim); background: var(--surface-card); border: 1px solid var(--line);
+  transition: box-shadow .18s ease, border-color .18s ease, background .18s ease;
+}
+.pal-chip:hover, .pal-btn:hover { border-color: var(--line-strong); box-shadow: var(--glow-white); color: var(--text); }
+.pal-chip:focus-visible, .pal-btn:focus-visible, .pal-input:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+.pal-chip .count {
+  min-width: 22px; padding: 1px 7px; border-radius: 999px; font-size: .75rem; text-align: center;
+  background: var(--surface-header); color: var(--text-dim);
+}
+/* the selected dashboard, scope or tab: DIM purple, never bright */
+.pal-chip.active, .pal-btn.active {
+  background: var(--accent-soft-bg); border-color: var(--accent-soft); color: var(--text);
+}
+.pal-chip.active .count { background: var(--accent-soft); color: var(--bg); }
+
+.pal-input {
+  padding: 9px 14px; min-width: 220px; border-radius: 12px; font: .9rem var(--font-sans);
+  color: var(--text); background: var(--surface-card); border: 1px solid var(--line);
+}
+.pal-input::placeholder { color: var(--muted); }
+.pal-input:hover, .pal-input:focus { border-color: var(--line-strong); box-shadow: var(--glow-white); outline: none; }
+select.pal-input { cursor: pointer; }
+
+/* ---------- tables: dark grey header, grey rows ---------- */
+.pal-table-wrap {
+  overflow: auto; max-width: 100%;
+  background: var(--surface-row); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.pal-table { width: 100%; border-collapse: collapse; font-size: .92rem; color: var(--text); }
+.pal-table th {
+  position: sticky; top: 0; z-index: 1; text-align: left; white-space: nowrap;
+  padding: 13px 16px; font-weight: 600; font-size: .82rem; letter-spacing: .02em;
+  color: var(--text-dim); background: var(--surface-header); border-bottom: 1px solid var(--line);
+}
+.pal-table th.sortable { cursor: pointer; user-select: none; }
+.pal-table th.sortable:hover { color: var(--text); }
+.pal-table td { padding: 11px 16px; border-top: 1px solid var(--line); color: var(--text); vertical-align: middle; }
+.pal-table tbody tr { background: var(--surface-row); transition: background .12s ease; }
+.pal-table tbody tr:nth-child(even) { background: var(--surface-row-alt); }
+.pal-table tbody tr:hover { background: var(--surface-row-hover); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.pal-table td .raw { margin-left: 8px; font-family: var(--font-mono); font-size: .78rem; color: var(--muted); }
+.pal-table td .muted { color: var(--muted); }
+.pal-table a { color: var(--lavender); }
+
+/* ---------- notification grid and detail pop-up ---------- */
+.pal-notice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.pal-notice {
+  position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 150px;
+  padding: 18px 20px; text-align: left; cursor: pointer; font: inherit; color: var(--text);
+  background: var(--surface-card); border: 1px solid var(--line); border-radius: var(--radius);
+  transition: box-shadow .18s ease, border-color .18s ease, transform .18s ease;
+}
+.pal-notice:hover { border-color: var(--line-strong); box-shadow: var(--glow-white); transform: translateY(-2px); }
+.pal-notice.unread { border-color: var(--accent-soft); }
+.pal-notice.unread::after { content: ''; position: absolute; top: 16px; right: 16px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-soft); }
+.pal-notice .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-right: 18px; }
+.pal-notice .cat { font-size: .74rem; letter-spacing: .06em; color: var(--muted); }
+.pal-notice h4 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.pal-notice .msg { margin: 0; color: var(--text-dim); font-size: .88rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pal-notice .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .8rem; }
+
+.pal-modal-backdrop {
+  position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(6px);
+}
+.pal-modal-backdrop.open { display: flex; }
+.pal-modal {
+  width: min(640px, 100%); max-height: 88vh; overflow: auto; padding: 26px 28px;
+  background: var(--surface-card); border: 1px solid var(--line-strong); border-radius: 20px; box-shadow: var(--shadow);
+}
+.pal-modal h3 { margin: 10px 0 6px; font-family: var(--font-serif); font-size: 1.5rem; }
+.pal-modal .meaning { margin: 16px 0; padding: 14px 16px; border-radius: 12px; background: var(--surface-header); color: var(--text-dim); line-height: 1.65; }
+.pal-modal dl { display: grid; grid-template-columns: 130px 1fr; gap: 10px 16px; margin: 0 0 20px; }
+.pal-modal dt { color: var(--muted); font-size: .85rem; }
+.pal-modal dd { margin: 0; color: var(--text); }
+.pal-modal .actions { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; }
+
+/* ---------- small helpers ---------- */
+.pal-empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+.pal-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.pal-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+
+@media (max-width: 760px) {
+  .pal-header-right { margin-left: 0; width: 100%; justify-content: flex-start; }
+  .pal-modal dl { grid-template-columns: 1fr; }
+}

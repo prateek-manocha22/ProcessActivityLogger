@@ -1,0 +1,17 @@
+timestamp,severity,category,pid,name,count,message
+2026-11-29 03:49:48,CRITICAL,FORK_STORM,0,sleep,1,Possible fork storm: 47 processes started (most common: sleep)
+2026-11-29 03:49:48,WARNING,HIGH_MEMORY,39874,mem_hog,1,High memory: mem_hog (PID 39874) using 301 MB RSS (limit 200 MB)
+2026-11-29 03:49:48,WARNING,ZOMBIE,39877,make_zombie,1,Zombie: make_zombie (PID 39877) has finished but its parent (PID 39872) has not collected it
+2026-11-29 03:49:50,WARNING,HIGH_CPU,39873,cpu_burner,1,High CPU: cpu_burner (PID 39873) used 99.8% CPU for 2 cycles (limit 60.0%)
+2026-11-30 22:21:03,WARNING,ZOMBIE,47194,make_zombie,1,Zombie: make_zombie (PID 47194) has finished but its parent (PID 47193) has not collected it
+2026-11-30 22:22:53,WARNING,ZOMBIE,47491,make_zombie,1,Zombie: make_zombie (PID 47491) has finished but its parent (PID 47490) has not collected it
+2026-11-30 22:23:44,CRITICAL,FORK_STORM,0,sleep,1,Possible fork storm: 41 processes started (most common: sleep)
+2026-12-01 10:38:25,WARNING,ZOMBIE,50902,make_zombie,1,Zombie: make_zombie (PID 50902) has finished but its parent (PID 50901) has not collected it
+2026-12-01 10:47:55,WARNING,ZOMBIE,51734,make_zombie,1,Zombie: make_zombie (PID 51734) has finished but its parent (PID 51733) has not collected it
+2026-12-02 16:06:41,WARNING,HIGH_CPU,62283,cpu_burner,1,High CPU: cpu_burner (PID 62283) used 100.0% CPU for 2 cycles (limit 60.0%)
+2026-12-02 16:40:40,WARNING,HIGH_CPU,62988,cpu_burner,1,High CPU: cpu_burner (PID 62988) used 99.3% CPU for 2 cycles (limit 60.0%)
+2026-12-02 16:41:39,WARNING,ZOMBIE,62991,make_zombie,1,Zombie: make_zombie (PID 62991) has finished but its parent (PID 62990) has not collected it
+2026-12-02 16:42:10,CRITICAL,FORK_STORM,0,sleep,1,Possible fork storm: 41 processes started (most common: sleep)
+2026-12-02 16:43:41,WARNING,CPU_PRESSURE,0,system,1,Elevated CPU pressure: PSI some avg10=53.99%
+2026-12-02 16:47:53,WARNING,HIGH_MEMORY,63699,stress-ng-vm,1,High memory: stress-ng-vm (PID 63699) using 369 MB RSS (limit 200 MB)
+2026-12-02 16:47:55,WARNING,HIGH_CPU,63699,stress-ng-vm,1,High CPU: stress-ng-vm (PID 63699) used 99.8% CPU for 2 cycles (limit 60.0%)

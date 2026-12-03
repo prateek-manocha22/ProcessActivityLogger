@@ -37,7 +37,7 @@ let gradSeq = 0;
 
 function drawLineChart(container, seriesList, opts = {}) {
   if (!container) return;
-  const W    = opts.width  || 600;
+  const W    = opts.width  || Math.max(280, Math.round(container.clientWidth)) || 600;
   const H    = opts.height || 220;
   const PAD  = { top: 14, right: 16, bottom: 38, left: 52 };
   const cW   = W - PAD.left - PAD.right;

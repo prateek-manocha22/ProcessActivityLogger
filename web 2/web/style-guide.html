@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Style guide - Process Activity Logger</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="components.css">
+  <script src="theme.js"></script>
+</head>
+<body class="pal-bg">
+
+  <!-- HEADER: copy this structure into dashboard.html -->
+  <header class="pal-header">
+    <div class="pal-brand">
+      <a id="pal-home"></a>
+      <div class="pal-brand-text">
+        <h1>Process Activity Logger</h1>
+        <p>Monitoring the Linux machine that runs the logger (not your Mac or Windows PC)</p>
+      </div>
+    </div>
+    <div class="pal-header-right">
+      <span class="pal-status on"><i></i>Logger is running</span>
+      <span class="pal-meta">Last updated: 21:53:18</span>
+      <label class="pal-switch"><input type="checkbox"> Pause</label>
+      <button class="icon-btn pal-bell" type="button" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+        <span class="count">3</span>
+      </button>
+      <div id="pal-controls"></div>
+    </div>
+  </header>
+
+  <main class="pal-shell">
+
+    <div class="pal-page-head">
+      <h2>Live Processes</h2>
+      <p>Every process running right now. This heading names the current dashboard. The five dashboard names live only in the menu at the top right.</p>
+    </div>
+
+    <div class="pal-stats">
+      <div class="pal-stat"><div class="label">Processes</div><div class="value">13</div></div>
+      <div class="pal-stat"><div class="label">Running</div><div class="value">1</div></div>
+      <div class="pal-stat"><div class="label">Sleeping</div><div class="value">12</div></div>
+      <div class="pal-stat"><div class="label">Zombies</div><div class="value">0</div></div>
+      <div class="pal-stat"><div class="label">Threads</div><div class="value">13</div></div>
+    </div>
+
+    <div class="pal-toolbar" id="chips">
+      <button class="pal-chip active" type="button">My Processes <span class="count">15</span></button>
+      <button class="pal-chip" type="button">System Services <span class="count">27</span></button>
+      <button class="pal-chip" type="button">Kernel Threads <span class="count">75</span></button>
+      <button class="pal-chip" type="button">All <span class="count">117</span></button>
+      <input class="pal-input" type="search" placeholder="Search name, user, PID">
+      <button class="pal-btn" type="button">Tree view</button>
+      <span class="spacer">13 processes</span>
+    </div>
+
+    <div class="pal-table-wrap" style="max-height: 340px">
+      <table class="pal-table">
+        <thead>
+          <tr><th class="sortable">App</th><th>PID</th><th>PPID</th><th>User</th><th>State</th><th>Workload</th><th class="sortable">CPU %</th><th>Mem MB</th><th>Started</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>SSH Server<span class="raw">sshd</span></td><td>50242</td><td>50168</td><td>ubuntu</td><td><span class="pal-badge tone-idle">Sleeping</span></td><td><span class="pal-badge tone-idle">Idle</span></td><td>0.9</td><td>7.0</td><td>2026-12-02 03:37:21</td></tr>
+          <tr><td>Process Logger<span class="raw">logger</span></td><td>68243</td><td>68231</td><td>ubuntu</td><td><span class="pal-badge tone-ok">Running</span></td><td><span class="pal-badge tone-idle">Idle</span></td><td>0.9</td><td>2.0</td><td>2026-12-02 21:12:50</td></tr>
+          <tr><td>User Service Manager<span class="raw">systemd</span></td><td>768</td><td>1</td><td>ubuntu</td><td><span class="pal-badge tone-idle">Sleeping</span></td><td><span class="pal-badge tone-idle">Idle</span></td><td>0.0</td><td>10.6</td><td>2026-11-29 19:10:58</td></tr>
+          <tr><td>CPU Burner (test)<span class="raw">cpu_burner</span></td><td>68410</td><td>68231</td><td>ubuntu</td><td><span class="pal-badge tone-ok">Running</span></td><td><span class="pal-badge tone-rose">CPU bound</span></td><td>99.8</td><td>0.9</td><td>2026-12-02 21:20:11</td></tr>
+          <tr><td>I/O Burner (test)<span class="raw">io_burner</span></td><td>68412</td><td>68231</td><td>ubuntu</td><td><span class="pal-badge tone-info">Disk wait</span></td><td><span class="pal-badge tone-info">I/O bound</span></td><td>3.1</td><td>4.9</td><td>2026-12-02 21:20:12</td></tr>
+          <tr><td>Zombie Maker (test)<span class="raw">make_zombie</span></td><td>68420</td><td>68419</td><td>ubuntu</td><td><span class="pal-badge tone-crit">Zombie</span></td><td><span class="pal-badge tone-idle">Idle</span></td><td>0.0</td><td>0.0</td><td>2026-12-02 21:20:14</td></tr>
+          <tr><td>Paused job<span class="raw">yes</span></td><td>68430</td><td>68231</td><td>ubuntu</td><td><span class="pal-badge tone-rose">Stopped</span></td><td><span class="pal-badge tone-idle">Idle</span></td><td>0.0</td><td>1.1</td><td>2026-12-02 21:21:02</td></tr>
+          <tr><td>Bash Shell<span class="raw">bash</span></td><td>68231</td><td>68230</td><td>ubuntu</td><td><span class="pal-badge tone-idle">Sleeping</span></td><td><span class="pal-badge tone-idle">Idle</span></td><td>0.0</td><td>4.9</td><td>2026-12-02 21:12:45</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="pal-section-title">Cards</h3>
+    <div class="pal-grid-3">
+      <div class="pal-panel"><h3>Kernel Worker Thread <span class="pal-badge tone-idle">44 threads</span></h3><p>Runs deferred kernel work items from an internal work queue.</p></div>
+      <div class="pal-panel"><h3>Kernel Soft-IRQ Handler <span class="pal-badge tone-idle">2 threads</span></h3><p>Processes software interrupts that were deferred from hardware handlers.</p></div>
+      <div class="pal-panel"><h3>Kernel CPU Task Mover <span class="pal-badge tone-idle">2 threads</span></h3><p>Moves runnable threads between CPU cores to balance the load.</p></div>
+    </div>
+
+    <h3 class="pal-section-title">Notifications</h3>
+    <div class="pal-notice-grid">
+      <button class="pal-notice unread" type="button" data-open>
+        <div class="top"><span class="pal-badge tone-rose">Warning</span><span class="cat">HIGH_CPU</span></div>
+        <h4>CPU Burner (test)</h4>
+        <p class="msg">High CPU: cpu_burner (PID 68410) used 99.8% CPU for 2 checks (limit 60%).</p>
+        <div class="foot"><span>1m ago</span><span>Details &rsaquo;</span></div>
+      </button>
+      <button class="pal-notice unread" type="button" data-open>
+        <div class="top"><span class="pal-badge tone-crit">Critical</span><span class="cat">FORK_STORM</span></div>
+        <h4>Sleep <span class="pal-badge tone-idle">x47</span></h4>
+        <p class="msg">Possible fork storm: 47 processes started in one check (most common: sleep).</p>
+        <div class="foot"><span>1m ago</span><span>Details &rsaquo;</span></div>
+      </button>
+      <button class="pal-notice" type="button" data-open>
+        <div class="top"><span class="pal-badge tone-info">Info</span><span class="cat">MEMORY_PRESSURE</span></div>
+        <h4>System memory</h4>
+        <p class="msg">Programs were stalled waiting for memory for 12% of the last 10 seconds.</p>
+        <div class="foot"><span>6m ago</span><span>Details &rsaquo;</span></div>
+      </button>
+    </div>
+
+  </main>
+
+  <!-- pop-up for a notification -->
+  <div class="pal-modal-backdrop" id="modal">
+    <div class="pal-modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+      <span class="pal-badge tone-rose">Warning</span> <span style="color:var(--muted);font-size:.74rem;letter-spacing:.06em;margin-left:6px">HIGH_CPU</span>
+      <h3 id="mt">CPU Burner (test)</h3>
+      <div class="meaning"><b>What this means.</b> One program is using almost a whole CPU. That is fine for a short job, but if it never ends the machine gets slow for everything else.</div>
+      <dl>
+        <dt>Process</dt><dd>CPU Burner (cpu_burner)</dd>
+        <dt>PID</dt><dd>68410</dd>
+        <dt>Parent</dt><dd>Bash Shell (68231)</dd>
+        <dt>When</dt><dd>2026-12-02 21:20:14 (1 minute ago)</dd>
+        <dt>Current status</dt><dd><span class="pal-badge tone-ok">Running</span> 99.8% CPU, 0.9 MB, 1 thread</dd>
+      </dl>
+      <div class="actions"><button class="pal-btn" type="button" id="mc">Close</button><button class="pal-btn active" type="button">Show process activity</button></div>
+    </div>
+  </div>
+
+  <script>
+    // demo only: chips switch, the pop-up opens and closes
+    document.getElementById('chips').addEventListener('click', function (e) {
+      var c = e.target.closest('.pal-chip'); if (!c) return;
+      Array.prototype.forEach.call(document.querySelectorAll('#chips .pal-chip'), function (x) { x.classList.remove('active'); });
+      c.classList.add('active');
+    });
+    var m = document.getElementById('modal');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', function () { m.classList.add('open'); }); });
+    document.getElementById('mc').addEventListener('click', function () { m.classList.remove('open'); });
+    m.addEventListener('click', function (e) { if (e.target === m) m.classList.remove('open'); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') m.classList.remove('open'); });
+  </script>
+</body>
+</html>

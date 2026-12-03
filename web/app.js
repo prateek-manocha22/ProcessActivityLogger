@@ -307,20 +307,24 @@ function showToast(msg) {
 /* ══════════════════════════════════════════════════════════════════════════ */
 
 async function fetchLive() {
-  let text, lastMod;
+  let text, lastMod, serverDate;
   try {
     const r = await fetch("../logs/live.csv", { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
-    text    = await r.text();
-    lastMod = r.headers.get("Last-Modified");
+    text       = await r.text();
+    lastMod    = r.headers.get("Last-Modified");
+    serverDate = r.headers.get("Date");
   } catch {
     setNotice("live-notice", "live.csv was not found. Start the logger to collect process data.");
     updateStatusDot(false);
     return;
   }
 
-  const lmMs = lastMod ? new Date(lastMod).getTime() : 0;
-  updateStatusDot(lmMs > 0 && (Date.now() - lmMs) < 8000);
+  /* Compare with the SERVER clock (the Date header), not this computer's clock:
+     the Linux VM and the Mac can disagree by many seconds. */
+  const lmMs  = lastMod ? new Date(lastMod).getTime() : 0;
+  const nowMs = serverDate ? new Date(serverDate).getTime() : Date.now();
+  updateStatusDot(lmMs > 0 && (nowMs - lmMs) < 8000);
 
   if (text === state.csvCache.live) return;
   state.csvCache.live = text;
@@ -385,10 +389,13 @@ async function fetchAlerts() {
   const raw = parseCsv(text, 7);
   state.alertRows = raw.map(alertRowToObj);
 
+  /* Pop-ups only for alerts that arrive while the page is open, not for old ones. */
+  const firstAlertLoad = !state.alertsLoadedOnce;
+  state.alertsLoadedOnce = true;
   for (const a of state.alertRows) {
     if (a.severity === "CRITICAL" && !state.seenCriticalTs.has(a.timestamp)) {
       state.seenCriticalTs.add(a.timestamp);
-      showToast(`${a.category}: ${a.message}`);
+      if (!firstAlertLoad) showToast(`${a.category}: ${a.message}`);
     }
   }
   localStorage.setItem("pal_seen_crit", JSON.stringify([...state.seenCriticalTs]));
