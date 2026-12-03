@@ -1,111 +1,74 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Process Activity Logger</title>
   <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="components.css">
   <link rel="stylesheet" href="style.css">
   <script src="theme.js"></script>
 </head>
 <body class="pal-bg">
 
-  <!-- Toast container for CRITICAL alert notifications. -->
+  <!-- Toast container for critical alert notifications -->
   <div id="toast-container" aria-live="assertive"></div>
 
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-top">
-          <a class="home-link" href="index.html">&lt;- Home</a>
-          <h1 class="pal-title">Process Activity Logger</h1>
-          <div class="status-pill" id="logger-status">
-            <span class="status-dot dot-red" id="status-dot" aria-hidden="true"></span>
-            <span id="status-text">Logger is not running</span>
-          </div>
-        </div>
-        <p class="brand-sub">Monitoring the Linux machine that runs the logger (not your Mac or Windows PC)</p>
-      </div>
-
-      <div class="topbar-actions">
-        <span class="last-updated" id="last-updated">Last updated: --:--:--</span>
-        <label class="pause-label">
-          <input type="checkbox" id="pause-toggle"> Pause
-        </label>
-        <button type="button" class="bell-btn" id="bell-btn" aria-label="Open notifications">
-          <svg class="bell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-          <span class="unread-badge hidden" id="unread-badge">0</span>
-        </button>
-        <div id="pal-controls"></div>
+  <!-- Header matching style-guide.html -->
+  <header class="pal-header">
+    <div class="pal-brand">
+      <a id="pal-home"></a>
+      <div class="pal-brand-text">
+        <h1>Process Activity Logger</h1>
+        <p>Monitoring the Linux machine that runs the logger (not your Mac or Windows PC)</p>
       </div>
     </div>
-
-    <nav class="tabs" aria-label="Dashboard sections">
-      <button type="button" class="tab-btn active" data-tab="live">Live Processes</button>
-      <button type="button" class="tab-btn" data-tab="events">Event Log</button>
-      <button type="button" class="tab-btn" data-tab="alerts">Notifications</button>
-      <button type="button" class="tab-btn" data-tab="kernel">Kernel &amp; System</button>
-      <button type="button" class="tab-btn" data-tab="perf">Performance</button>
-    </nav>
+    <div class="pal-header-right">
+      <span class="pal-status" id="logger-status"><i></i><span id="status-text">Logger is not running</span></span>
+      <span class="pal-meta" id="last-updated">Last updated: --:--:--</span>
+      <label class="pal-switch"><input type="checkbox" id="pause-toggle"> Pause</label>
+      <button class="icon-btn pal-bell" id="bell-btn" type="button" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+        <span class="count hidden" id="unread-badge">0</span>
+      </button>
+      <div id="pal-controls"></div>
+    </div>
   </header>
 
-  <main class="container">
+  <main class="pal-shell">
 
-    <!-- ===== Tab 1: Live Processes ===== -->
+    <div class="pal-page-head">
+      <h2 id="page-title">Live Processes</h2>
+      <p id="page-desc">What is running right now</p>
+    </div>
+
+    <!-- ===== 1: Live Processes ===== -->
     <section class="tab-panel active" id="tab-live">
 
-      <!-- Scope buttons -->
-      <div class="scope-bar" id="live-scope-bar">
-        <button type="button" class="scope-btn active" data-scope="user">My Processes <span class="scope-count" id="scope-count-user">0</span></button>
-        <button type="button" class="scope-btn" data-scope="system">System Services <span class="scope-count" id="scope-count-system">0</span></button>
-        <button type="button" class="scope-btn" data-scope="kernel">Kernel Threads <span class="scope-count" id="scope-count-kernel">0</span></button>
-        <button type="button" class="scope-btn" data-scope="all">All <span class="scope-count" id="scope-count-all">0</span></button>
-        <span class="scope-sep"></span>
-        <button type="button" class="scope-btn" id="live-flat-btn" data-view="flat">Flat</button>
-        <button type="button" class="scope-btn active" id="live-tree-btn" data-view="tree" style="display:none">Tree</button>
+      <div class="pal-stats" id="live-cards">
+        <div class="pal-stat"><div class="label">Processes</div><div class="value" id="stat-total">0</div></div>
+        <div class="pal-stat"><div class="label">Running</div><div class="value" id="stat-running">0</div><div class="hint"><span class="pal-badge tone-ok" title="Using the CPU right now, or waiting in line for its turn.">Running</span></div></div>
+        <div class="pal-stat"><div class="label">Sleeping</div><div class="value" id="stat-sleeping">0</div><div class="hint"><span class="pal-badge tone-idle" title="Waiting for something (a timer, a key press, data). Most processes are here most of the time.">Sleeping</span></div></div>
+        <div class="pal-stat"><div class="label">Zombies</div><div class="value" id="stat-zombies">0</div><div class="hint"><span class="pal-badge tone-crit" title="Finished, but its parent has not collected the result yet.">Zombie</span></div></div>
+        <div class="pal-stat"><div class="label">Threads</div><div class="value" id="stat-threads">0</div></div>
       </div>
 
-      <!-- Summary cards -->
-      <div class="cards-grid" id="live-cards">
-        <div class="card pal-card">
-          <span class="card-label">Processes</span>
-          <strong class="card-value" id="stat-total">0</strong>
-        </div>
-        <div class="card pal-card">
-          <span class="card-label">Running</span>
-          <strong class="card-value text-green" id="stat-running">0</strong>
-        </div>
-        <div class="card pal-card">
-          <span class="card-label">Sleeping</span>
-          <strong class="card-value text-muted" id="stat-sleeping">0</strong>
-        </div>
-        <div class="card pal-card">
-          <span class="card-label">Zombies</span>
-          <strong class="card-value text-red" id="stat-zombies">0</strong>
-        </div>
-        <div class="card pal-card">
-          <span class="card-label">Threads</span>
-          <strong class="card-value" id="stat-threads">0</strong>
-        </div>
-      </div>
-
-      <!-- New-items banner -->
       <div class="new-items-bar hidden" id="live-new-bar"></div>
 
-      <!-- Toolbar -->
-      <div class="toolbar">
-        <input type="search" id="live-search" class="input" placeholder="Search name, user, PID…" aria-label="Search live processes">
-        <button type="button" id="live-view-toggle" class="btn btn-secondary">🌲 Tree view</button>
-        <span class="row-count" id="live-count">0 processes</span>
+      <div class="pal-toolbar" id="live-scope-bar">
+        <button type="button" class="pal-chip active" data-scope="user">My Processes <span class="count" id="scope-count-user">0</span></button>
+        <button type="button" class="pal-chip" data-scope="system">System Services <span class="count" id="scope-count-system">0</span></button>
+        <button type="button" class="pal-chip" data-scope="kernel">Kernel Threads <span class="count" id="scope-count-kernel">0</span></button>
+        <button type="button" class="pal-chip" data-scope="all">All <span class="count" id="scope-count-all">0</span></button>
+        <input type="search" id="live-search" class="pal-input" placeholder="Search name, user, PID" aria-label="Search live processes">
+        <button type="button" id="live-view-toggle" class="pal-btn">Tree view</button>
+        <span class="spacer" id="live-count">0 processes</span>
       </div>
 
       <div class="notice hidden" id="live-notice"></div>
 
-      <div class="table-box">
-        <table id="live-table">
+      <div class="pal-table-wrap">
+        <table class="pal-table" id="live-table">
           <thead>
             <tr>
               <th data-sort="name"        class="sortable">App <span class="sort-arrow"></span></th>
@@ -116,8 +79,8 @@
               <th data-sort="workload"    class="sortable">Workload <span class="sort-arrow"></span></th>
               <th data-sort="cpu_percent" class="sortable sorted-desc">CPU % <span class="sort-arrow">▼</span></th>
               <th data-sort="rss_kb"      class="sortable">Mem MB <span class="sort-arrow"></span></th>
-              <th data-sort="threads"     class="sortable">Thrd <span class="sort-arrow"></span></th>
-              <th data-sort="priority"    class="sortable">Pri <span class="sort-arrow"></span></th>
+              <th data-sort="threads"     class="sortable">Threads <span class="sort-arrow"></span></th>
+              <th data-sort="priority"    class="sortable">Priority <span class="sort-arrow"></span></th>
               <th data-sort="nice"        class="sortable">Nice <span class="sort-arrow"></span></th>
               <th data-sort="start_time"  class="sortable">Started <span class="sort-arrow"></span></th>
             </tr>
@@ -127,101 +90,95 @@
       </div>
     </section>
 
-    <!-- ===== Tab 2: Event Log ===== -->
+    <!-- ===== 2: Event Log ===== -->
     <section class="tab-panel" id="tab-events">
 
-      <!-- View toggle -->
-      <div class="scope-bar">
-        <button type="button" class="scope-btn active" data-evview="lifecycle" id="evbtn-lifecycle">Lifecycle</button>
-        <button type="button" class="scope-btn" data-evview="raw" id="evbtn-raw">Raw Events</button>
+      <div class="pal-toolbar">
+        <button type="button" class="pal-chip active" data-evview="lifecycle" id="evbtn-lifecycle">Lifecycle</button>
+        <button type="button" class="pal-chip" data-evview="raw" id="evbtn-raw">Raw Events</button>
       </div>
 
-      <!-- New-items banner -->
       <div class="new-items-bar hidden" id="events-new-bar"></div>
 
-      <!-- Filters -->
-      <div class="toolbar" id="events-toolbar">
-        <select id="ev-scope-filter" class="input input-sm" aria-label="Scope filter">
+      <div class="pal-toolbar" id="events-toolbar">
+        <select id="ev-scope-filter" class="pal-input input-sm" aria-label="Scope filter">
           <option value="user">My Processes</option>
-          <option value="system">System</option>
-          <option value="kernel">Kernel</option>
+          <option value="system">System Services</option>
+          <option value="kernel">Kernel Threads</option>
           <option value="all">All</option>
         </select>
-        <select id="event-type-filter" class="input input-sm" aria-label="Event type">
+        <select id="event-type-filter" class="pal-input input-sm" aria-label="Event type">
           <option value="">All Events</option>
-          <option value="STARTED">STARTED</option>
-          <option value="TERMINATED">TERMINATED</option>
-          <option value="STATE_CHANGED">STATE_CHANGED</option>
+          <option value="STARTED">Started</option>
+          <option value="TERMINATED">Terminated</option>
+          <option value="STATE_CHANGED">State Changed</option>
         </select>
-        <input type="search" id="event-name-filter" class="input input-sm" placeholder="Name…" aria-label="Filter by name">
-        <input type="search" id="event-pid-filter"  class="input input-sm" placeholder="PID…"  aria-label="Filter by PID">
-        <select id="event-time-filter" class="input input-sm" aria-label="Time range">
-          <option value="5min">Last 5 min</option>
+        <input type="search" id="event-name-filter" class="pal-input input-sm" placeholder="Name..." aria-label="Filter by name">
+        <input type="search" id="event-pid-filter"  class="pal-input input-sm" placeholder="PID..."  aria-label="Filter by PID">
+        <select id="event-time-filter" class="pal-input input-sm" aria-label="Time range">
+          <option value="5min">Last 5 minutes</option>
           <option value="1h">Last 1 hour</option>
           <option value="today">Today</option>
           <option value="all">All time</option>
         </select>
-        <label class="watched-label">
-          <input type="checkbox" id="event-watched-filter"> ★ Watched only
+        <label class="pal-switch">
+          <input type="checkbox" id="event-watched-filter"> Watched only
         </label>
-        <button type="button" id="event-clear-filters" class="btn btn-secondary">Clear</button>
-        <span class="row-count" id="events-count">0 events</span>
+        <button type="button" id="event-clear-filters" class="pal-btn">Clear</button>
+        <span class="spacer" id="events-count">0 events</span>
       </div>
 
       <div class="notice hidden" id="events-notice"></div>
 
-      <div class="table-box">
-        <table id="events-table">
-          <thead id="events-thead">
-            <tr></tr>
-          </thead>
+      <div class="pal-table-wrap">
+        <table class="pal-table" id="events-table">
+          <thead id="events-thead"><tr></tr></thead>
           <tbody id="events-tbody"></tbody>
         </table>
       </div>
       <div class="show-more-bar hidden" id="events-show-more">
-        <button type="button" class="btn btn-secondary" id="events-show-more-btn">Show more…</button>
+        <button type="button" class="pal-btn" id="events-show-more-btn">Show more...</button>
       </div>
     </section>
 
-    <!-- ===== Tab 3: Notifications ===== -->
-    <section class="tab-panel" id="tab-alerts">
-      <div class="toolbar">
-        <select id="alert-category-filter" class="input input-sm" aria-label="Category filter">
+    <!-- ===== 3: Notifications ===== -->
+    <section class="tab-panel" id="tab-notifications">
+      <div class="pal-toolbar">
+        <select id="alert-category-filter" class="pal-input input-sm" aria-label="Category filter">
           <option value="">All Categories</option>
-          <option value="ZOMBIE">ZOMBIE</option>
-          <option value="HIGH_CPU">HIGH_CPU</option>
-          <option value="HIGH_MEMORY">HIGH_MEMORY</option>
-          <option value="FORK_STORM">FORK_STORM</option>
-          <option value="THRASHING">THRASHING</option>
-          <option value="MEMORY_PRESSURE">MEMORY_PRESSURE</option>
-          <option value="CPU_PRESSURE">CPU_PRESSURE</option>
+          <option value="ZOMBIE">Zombie</option>
+          <option value="HIGH_CPU">High CPU</option>
+          <option value="HIGH_MEMORY">High Memory</option>
+          <option value="FORK_STORM">Fork Storm</option>
+          <option value="THRASHING">Thrashing</option>
+          <option value="MEMORY_PRESSURE">Memory Pressure</option>
+          <option value="CPU_PRESSURE">CPU Pressure</option>
         </select>
-        <button type="button" id="mark-read-btn" class="btn btn-primary">Mark all as read</button>
-        <span class="row-count" id="alerts-count">0 alerts</span>
+        <button type="button" id="mark-read-btn" class="pal-btn">Mark all as read</button>
+        <span class="spacer" id="alerts-count">0 alerts</span>
       </div>
 
       <div class="notice hidden" id="alerts-notice"></div>
-
       <div class="new-items-bar hidden" id="alerts-new-bar"></div>
 
-      <div class="alerts-grid" id="alerts-list">
-        <div class="empty-state">No important alerts. Everything looks normal.</div>
+      <div class="pal-notice-grid" id="alerts-list">
+        <div class="pal-empty">No important alerts. Everything looks normal.</div>
       </div>
     </section>
 
-    <!-- ===== Tab 4: Kernel & System ===== -->
-    <section class="tab-panel" id="tab-kernel">
-      <div class="kernel-explainer card pal-card" style="margin-bottom:16px;">
-        <strong>About kernel threads</strong>
-        <p>Kernel threads run entirely <em>inside</em> the Linux kernel. They have no program file on disk, are created by <code>kthreadd</code> (always PID&nbsp;2), and own no user-space memory — their RSS is always 0.</p>
+    <!-- ===== 4: Kernel & System ===== -->
+    <section class="tab-panel" id="tab-system">
+      <div class="pal-panel" style="margin-bottom:18px;">
+        <h3>About kernel threads</h3>
+        <p>Kernel threads run entirely inside the Linux kernel. They have no program file on disk, are created by <code>kthreadd</code> (always PID 2), and own no user-space memory — their RSS is always 0.</p>
       </div>
 
-      <h2 class="section-heading pal-title">Kernel Thread Families</h2>
-      <div class="kernel-families" id="kernel-families"></div>
+      <h3 class="pal-section-title">Kernel Thread Families</h3>
+      <div class="pal-grid-3" id="kernel-families"></div>
 
-      <h2 class="section-heading pal-title" style="margin-top:20px;">System Services</h2>
-      <div class="table-box">
-        <table id="system-services-table">
+      <h3 class="pal-section-title">System Services</h3>
+      <div class="pal-table-wrap">
+        <table class="pal-table" id="system-services-table">
           <thead>
             <tr>
               <th>App</th>
@@ -237,27 +194,26 @@
       </div>
     </section>
 
-    <!-- ===== Tab 5: Performance ===== -->
-    <section class="tab-panel" id="tab-perf">
+    <!-- ===== 5: Performance ===== -->
+    <section class="tab-panel" id="tab-performance">
 
-      <!-- Pressure meters -->
-      <h2 class="section-heading pal-title">System Pressure</h2>
-      <div class="pressure-row">
-        <div class="pressure-card card pal-card">
+      <h3 class="pal-section-title">System Pressure</h3>
+      <div class="pal-grid-3">
+        <div class="pal-panel pressure-card">
           <div class="pressure-meter" id="meter-cpu"></div>
           <div class="pressure-label">CPU Pressure</div>
           <div class="pressure-explain">How often programs had to wait for a CPU turn.</div>
           <div class="pressure-peak" id="psi-cpu-peak">Peak in this range: —</div>
           <div class="pressure-note" id="psi-cpu-note"></div>
         </div>
-        <div class="pressure-card card pal-card">
+        <div class="pal-panel pressure-card">
           <div class="pressure-meter" id="meter-mem"></div>
           <div class="pressure-label">Memory Pressure</div>
           <div class="pressure-explain">How often programs were stalled waiting for memory.</div>
           <div class="pressure-peak" id="psi-mem-peak">Peak in this range: —</div>
           <div class="pressure-note" id="psi-mem-note"></div>
         </div>
-        <div class="pressure-card card pal-card">
+        <div class="pal-panel pressure-card">
           <div class="pressure-meter" id="meter-io"></div>
           <div class="pressure-label">I/O Pressure</div>
           <div class="pressure-explain">How often programs were stalled waiting for the disk.</div>
@@ -267,112 +223,101 @@
       </div>
       <p class="pressure-caption">A quiet machine shows 0%. That is normal and means nothing is waiting.</p>
 
-      <!-- Big number cards -->
-      <div class="cards-grid" style="margin-top:16px;">
-        <div class="card pal-card">
-          <span class="card-label">CPU Usage</span>
-          <strong class="card-value" id="big-cpu">—</strong>
-          <span class="card-desc">Share of CPU time spent running programs right now.</span>
+      <div class="pal-stats" style="margin-top:18px;">
+        <div class="pal-stat">
+          <div class="label">CPU Usage</div>
+          <div class="value" id="big-cpu">—</div>
+          <div class="hint">Share of CPU time spent running programs right now.</div>
         </div>
-        <div class="card pal-card">
-          <span class="card-label">Memory Used</span>
-          <strong class="card-value" id="big-mem">—</strong>
-          <span class="card-desc">RAM currently held by programs and the kernel.</span>
+        <div class="pal-stat">
+          <div class="label">Memory Used</div>
+          <div class="value" id="big-mem">—</div>
+          <div class="hint">RAM currently held by programs and the kernel.</div>
         </div>
-        <div class="card pal-card">
-          <span class="card-label">Swap Used</span>
-          <strong class="card-value" id="big-swap">—</strong>
-          <span class="card-desc">Overflow memory moved to disk when RAM is full.</span>
+        <div class="pal-stat">
+          <div class="label">Swap Used</div>
+          <div class="value" id="big-swap">—</div>
+          <div class="hint">Overflow memory moved to disk when RAM is full.</div>
         </div>
-        <div class="card pal-card">
-          <span class="card-label">Load Average (1m)</span>
-          <strong class="card-value" id="big-load">—</strong>
-          <span class="card-desc">How many programs wanted the CPU on average over the last minute.</span>
+        <div class="pal-stat">
+          <div class="label">Load Average (1m)</div>
+          <div class="value" id="big-load">—</div>
+          <div class="hint">How many programs wanted the CPU on average over the last minute.</div>
         </div>
       </div>
 
-      <!-- Line charts -->
       <div class="history-header">
-        <h2 class="section-heading pal-title">History</h2>
-        <div class="scope-bar" id="perf-range-bar" style="margin-bottom:0;">
-          <button type="button" class="scope-btn" data-range="1min">1 min</button>
-          <button type="button" class="scope-btn active" data-range="5min">5 min</button>
-          <button type="button" class="scope-btn" data-range="10min">10 min</button>
-          <button type="button" class="scope-btn" data-range="all">All</button>
+        <h3 class="pal-section-title">History</h3>
+        <div class="pal-toolbar" id="perf-range-bar" style="margin-bottom:0;">
+          <button type="button" class="pal-chip" data-range="1min">1 min</button>
+          <button type="button" class="pal-chip active" data-range="5min">5 min</button>
+          <button type="button" class="pal-chip" data-range="10min">10 min</button>
+          <button type="button" class="pal-chip" data-range="all">All</button>
         </div>
       </div>
-      <div class="charts-grid">
-        <div class="chart-card card pal-card">
+
+      <div class="pal-grid-2 charts-grid">
+        <div class="pal-panel chart-card">
           <div class="chart-title">CPU Usage %</div>
           <div class="chart-area" id="chart-cpu"></div>
         </div>
-        <div class="chart-card card pal-card">
+        <div class="pal-panel chart-card">
           <div class="chart-title">Memory Used %</div>
           <div class="chart-area" id="chart-mem"></div>
         </div>
-        <div class="chart-card card pal-card">
+        <div class="pal-panel chart-card">
           <div class="chart-title">Swap Used MB</div>
           <div class="chart-area" id="chart-swap"></div>
         </div>
-        <div class="chart-card card pal-card">
+        <div class="pal-panel chart-card">
           <div class="chart-title">System Pressure</div>
           <div class="chart-area" id="chart-pressure"></div>
         </div>
       </div>
 
-      <!-- Top processes -->
-      <div class="top-procs-grid">
-        <div class="card pal-card">
-          <div class="chart-title">Top 10 by CPU</div>
-          <div id="hbar-cpu"></div>
+      <div class="pal-grid-2 top-procs-grid">
+        <div>
+          <h3 class="pal-section-title">Top 10 by CPU</h3>
+          <div class="pal-table-wrap">
+            <table class="pal-table" id="top-cpu-table">
+              <thead><tr><th>App</th><th>PID</th><th>CPU %</th><th>Share</th></tr></thead>
+              <tbody id="top-cpu-tbody"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="card pal-card">
-          <div class="chart-title">Top 10 by Memory</div>
-          <div id="hbar-mem"></div>
+        <div>
+          <h3 class="pal-section-title">Top 10 by Memory</h3>
+          <div class="pal-table-wrap">
+            <table class="pal-table" id="top-mem-table">
+              <thead><tr><th>App</th><th>PID</th><th>Mem MB</th><th>Share</th></tr></thead>
+              <tbody id="top-mem-tbody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <!-- Workload summary -->
-      <h2 class="section-heading pal-title" style="margin-top:20px;">Workload Breakdown</h2>
-      <div class="cards-grid" id="workload-cards">
-        <div class="card pal-card">
-          <span class="card-label">CPU-Bound</span>
-          <strong class="card-value text-red" id="wl-cpu">0</strong>
-        </div>
-        <div class="card pal-card">
-          <span class="card-label">I/O-Bound</span>
-          <strong class="card-value text-rose" id="wl-io">0</strong>
-        </div>
-        <div class="card pal-card">
-          <span class="card-label">Active</span>
-          <strong class="card-value text-accent" id="wl-active">0</strong>
-        </div>
-        <div class="card pal-card">
-          <span class="card-label">Idle</span>
-          <strong class="card-value text-muted" id="wl-idle">0</strong>
-        </div>
+      <h3 class="pal-section-title">Workload Breakdown</h3>
+      <div class="pal-stats" id="workload-cards">
+        <div class="pal-stat"><div class="label">CPU-Bound</div><div class="value" id="wl-cpu">0</div><div class="hint"><span class="pal-badge tone-crit">CPU bound</span></div></div>
+        <div class="pal-stat"><div class="label">I/O-Bound</div><div class="value" id="wl-io">0</div><div class="hint"><span class="pal-badge tone-rose">I/O bound</span></div></div>
+        <div class="pal-stat"><div class="label">Active</div><div class="value" id="wl-active">0</div><div class="hint"><span class="pal-badge tone-accent">Active</span></div></div>
+        <div class="pal-stat"><div class="label">Idle</div><div class="value" id="wl-idle">0</div><div class="hint"><span class="pal-badge tone-idle">Idle</span></div></div>
       </div>
 
     </section>
   </main>
 
   <!-- Notification detail modal -->
-  <div id="alert-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="alert-modal-title">
-    <div class="modal-card pal-card" id="alert-modal">
-      <div class="modal-top">
-        <div class="modal-badges" id="alert-modal-badges"></div>
-        <button type="button" class="icon-btn modal-close-x" id="alert-modal-x" aria-label="Close modal">&times;</button>
-      </div>
-      <h2 class="pal-title modal-title" id="alert-modal-title"></h2>
+  <div class="pal-modal-backdrop" id="alert-modal-backdrop">
+    <div class="pal-modal" id="alert-modal" role="dialog" aria-modal="true" aria-labelledby="alert-modal-title">
+      <div class="modal-badges" id="alert-modal-badges"></div>
+      <h3 id="alert-modal-title"></h3>
       <p class="modal-message" id="alert-modal-message"></p>
-      <div class="modal-meaning">
-        <strong>What this means</strong>
-        <p id="alert-modal-meaning"></p>
-      </div>
-      <dl class="modal-details" id="alert-modal-details"></dl>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-primary" id="alert-modal-activity">Show process activity</button>
-        <button type="button" class="btn btn-secondary" id="alert-modal-close">Close</button>
+      <div class="meaning"><b>What this means.</b> <span id="alert-modal-meaning"></span></div>
+      <dl id="alert-modal-details"></dl>
+      <div class="actions">
+        <button class="pal-btn" type="button" id="alert-modal-close">Close</button>
+        <button class="pal-btn active" type="button" id="alert-modal-activity">Show process activity</button>
       </div>
     </div>
   </div>
